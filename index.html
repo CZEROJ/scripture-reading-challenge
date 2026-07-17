@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -9,23 +9,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg: #14162b;
-    --bg-panel: #1c1f3d;
-    --bg-panel-2: #232752;
-    --line: #2c2f57;
+    --bg: #2c0d08;
+    --bg-panel: #3d130c;
+    --bg-panel-2: #4a1810;
+    --line: #5c2116;
     --gold: #e8a93b;
     --gold-dim: #a97f3a;
-    --flame: #e05a3a;
+    --flame: #ff7a52;
     --ok: #4fa97e;
     --text: #f4f1e6;
-    --text-muted: #8b8fb0;
+    --text-muted: #c19a90;
     --radius: 14px;
-    --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 24px rgba(6,7,20,0.28);
+    --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 24px rgba(6,2,1,0.35);
+    --fire: linear-gradient(90deg, #ffe066 0%, #ffb347 35%, #ff7a3c 65%, #ff3d3d 100%);
+    --fire-glow: 0 0 24px rgba(255,140,50,0.35);
   }
   *{ box-sizing:border-box; }
   html,body{
     margin:0; padding:0;
-    background: radial-gradient(1200px 800px at 15% -10%, #21254a 0%, var(--bg) 55%);
+    background:
+      radial-gradient(900px 500px at 20% -8%, rgba(255,179,71,0.25) 0%, rgba(255,179,71,0) 60%),
+      radial-gradient(1200px 800px at 15% -10%, #6e2013 0%, var(--bg) 55%);
     color: var(--text);
     font-family:'Noto Sans KR', system-ui, sans-serif;
     min-height:100vh;
@@ -38,6 +42,51 @@
     max-width: 1300px;
     margin: 0 auto;
     padding: 30px 24px 56px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* decorative glowing cross, top-right */
+  .cross-glow{
+    position: fixed;
+    top: 40px;
+    right: -160px;
+    width: 560px;
+    height: 560px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+  .cross-glow::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(255,179,71,0.35) 0%, rgba(255,179,71,0) 65%);
+    filter: blur(10px);
+  }
+  .cross-bars{
+    position: absolute;
+    inset: 0;
+    transform: rotate(15deg);
+  }
+  .cross-bars::before,
+  .cross-bars::after{
+    content: "";
+    position: absolute;
+    background: var(--fire);
+    filter: blur(22px);
+    border-radius: 30px;
+    box-shadow: var(--fire-glow);
+  }
+  /* vertical beam: taller, crossbar sits well above center for a long lower shaft */
+  .cross-bars::before{
+    left: 50%; top: 20px;
+    width: 84px; height: 620px;
+    transform: translateX(-50%);
+  }
+  .cross-bars::after{
+    top: 130px; left: 70px;
+    width: 320px; height: 84px;
   }
 
   header{
@@ -57,7 +106,14 @@
     margin: 0;
     color: var(--text);
   }
-  h1 span{ color: var(--gold); }
+  h1 span{
+    background-image: var(--fire);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255,140,50,0.4));
+  }
   .subtitle{ color: var(--text-muted); font-size: 14px; margin-top: 6px; }
 
   /* toolbar (team name + controls) */
@@ -139,10 +195,10 @@
   }
   button:active{ transform: scale(0.97); }
   button:disabled{ opacity: 0.35; cursor: not-allowed; }
-  .btn-start{ background: var(--gold); color: #221704; }
-  .btn-start:hover:not(:disabled){ background:#f2ba52; }
-  .btn-stop{ background: rgba(224,90,58,0.14); color: #f2a087; border-color: rgba(224,90,58,0.65); }
-  .btn-stop:hover:not(:disabled){ background: rgba(224,90,58,0.24); }
+  .btn-start{ background: var(--fire); color: #2a1000; box-shadow: var(--fire-glow); }
+  .btn-start:hover:not(:disabled){ filter: brightness(1.08); }
+  .btn-stop{ background: rgba(255,122,82,0.14); color: #f2a087; border-color: rgba(255,122,82,0.65); }
+  .btn-stop:hover:not(:disabled){ background: rgba(255,122,82,0.24); }
   .btn-ghost{ background: transparent; color: var(--text-muted); border-color: var(--line); }
   .btn-ghost:hover:not(:disabled){ color: var(--text); border-color: var(--gold-dim); }
 
@@ -151,11 +207,11 @@
     font-size: 13px; color: var(--text-muted);
   }
   .dot{ width:8px; height:8px; border-radius:50%; background: var(--line); }
-  .dot.live{ background: var(--flame); box-shadow: 0 0 0 0 rgba(224,90,58,.6); animation: pulse 1.4s infinite; }
+  .dot.live{ background: var(--fire); box-shadow: 0 0 0 0 rgba(255,122,82,.6); animation: pulse 1.4s infinite; }
   @keyframes pulse{
-    0%{ box-shadow: 0 0 0 0 rgba(224,90,58,.55); }
-    70%{ box-shadow: 0 0 0 10px rgba(224,90,58,0); }
-    100%{ box-shadow: 0 0 0 0 rgba(224,90,58,0); }
+    0%{ box-shadow: 0 0 0 0 rgba(255,122,82,.55); }
+    70%{ box-shadow: 0 0 0 10px rgba(255,122,82,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(255,122,82,0); }
   }
 
   .interim{
@@ -194,7 +250,11 @@
   .w.ok{ color: var(--ok); text-shadow: 0 0 10px rgba(79,169,126,0.35); }
   .w.wrong{ color: var(--flame); text-decoration: underline wavy var(--flame); text-underline-offset: 3px; }
   .w.skipped{ color: var(--flame); opacity: .55; text-decoration: line-through; }
-  .w.cursor{ background: rgba(232,169,59,0.18); border-radius: 5px; }
+  .w.cursor{
+    background: linear-gradient(90deg, rgba(255,224,102,0.22), rgba(255,61,61,0.22));
+    box-shadow: 0 0 10px rgba(255,140,50,0.3);
+    border-radius: 5px;
+  }
 
   /* stats */
   .stat-row{ display:flex; gap: 24px; }
@@ -204,9 +264,13 @@
     font-weight: 700;
     font-size: 40px;
     letter-spacing: 0.02em;
-    color: var(--gold);
     line-height: 1;
     white-space: nowrap;
+    background-image: var(--fire);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
   }
   .timer-label{ font-size: 13px; color: var(--text-muted); margin-top: 5px; }
 
@@ -221,7 +285,7 @@
   .score-row.total .val{ color: var(--gold); }
 
   .unsupported{
-    background: rgba(224,90,58,0.12);
+    background: rgba(255,122,82,0.12);
     border: 1px solid var(--flame);
     color: #f6c9bd;
     padding: 12px 16px;
@@ -233,6 +297,7 @@
 </style>
 </head>
 <body>
+<div class="cross-glow" aria-hidden="true"><div class="cross-bars"></div></div>
 <div class="wrap">
 
   <header>
@@ -391,7 +456,11 @@
       if (idx < readCount) {
         const spoken = hypTokens[idx];
         const ok = diceCoeff(t.word, spoken) >= 0.55;
-        return { status: ok ? "ok" : "wrong", displayWord: ok ? t.word : spoken, cursor: false };
+        // Live: keep the original word (just recolor) so word length never
+        // changes and the layout doesn't reflow while reading. Only swap in
+        // the actually-spoken word once the reading is final.
+        const displayWord = ok ? t.word : (isFinal ? spoken : t.word);
+        return { status: ok ? "ok" : "wrong", displayWord, cursor: false };
       }
       if (isFinal) {
         return { status: "skipped", displayWord: t.word, cursor: false };
