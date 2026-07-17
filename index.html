@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>말씀 용사 챌린지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #14162b;
+    --bg-panel: #1c1f3d;
+    --bg-panel-2: #232752;
+    --line: #2c2f57;
+    --gold: #e8a93b;
+    --gold-dim: #a97f3a;
+    --flame: #e05a3a;
+    --ok: #4fa97e;
+    --text: #f4f1e6;
+    --text-muted: #8b8fb0;
+    --radius: 14px;
+    --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 24px rgba(6,7,20,0.28);
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0;
+    background: radial-gradient(1200px 800px at 15% -10%, #21254a 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family:'Noto Sans KR', system-ui, sans-serif;
+    min-height:100vh;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+
+  .wrap{
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 30px 24px 56px;
+  }
+
+  header{
+    margin-bottom: 20px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px; letter-spacing: 0.14em;
+    color: var(--text-muted); text-transform: uppercase;
+    margin: 0 0 8px;
+  }
+  h1{
+    font-family:'Black Han Sans', sans-serif;
+    font-weight: 400;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: 0.02em;
+    margin: 0;
+    color: var(--text);
+  }
+  h1 span{ color: var(--gold); }
+  .subtitle{ color: var(--text-muted); font-size: 14px; margin-top: 6px; }
+
+  /* toolbar (team name + controls) */
+  .toolbar{
+    display:flex; align-items:center; gap: 22px; flex-wrap: wrap;
+  }
+  .toolbar .status-row{
+    margin: 0; flex: 0 0 auto;
+    padding-left: 22px;
+    border-left: 1px solid var(--line);
+  }
+  .toolbar .interim{
+    flex-basis: 100%;
+    margin-top: 8px;
+  }
+
+  .top-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 16px;
+  }
+  .top-row .panel + .panel{ margin-top: 0; }
+  .top-row .record-box{
+    display:flex;
+    flex-direction:column;
+  }
+  .top-row .record-box .stat-row{
+    flex: 1;
+    align-items: center;
+  }
+  @media (max-width: 720px){
+    .top-row{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background: var(--bg-panel);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .panel + .panel{ margin-top: 16px; }
+
+  .panel-title{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 14px;
+  }
+
+  /* controls */
+  .controls{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input[type=text]{
+    background: var(--bg-panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 11px 14px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-family: inherit;
+    flex: 1 1 180px;
+    min-width: 140px;
+    max-width: 260px;
+  }
+  input[type=text]::placeholder{ color: var(--text-muted); }
+  input[type=text]:focus-visible, button:focus-visible{
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  button{
+    font-family:'Noto Sans KR', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 11px 19px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .08s ease, background .15s ease, opacity .15s ease;
+  }
+  button:active{ transform: scale(0.97); }
+  button:disabled{ opacity: 0.35; cursor: not-allowed; }
+  .btn-start{ background: var(--gold); color: #221704; }
+  .btn-start:hover:not(:disabled){ background:#f2ba52; }
+  .btn-stop{ background: rgba(224,90,58,0.14); color: #f2a087; border-color: rgba(224,90,58,0.65); }
+  .btn-stop:hover:not(:disabled){ background: rgba(224,90,58,0.24); }
+  .btn-ghost{ background: transparent; color: var(--text-muted); border-color: var(--line); }
+  .btn-ghost:hover:not(:disabled){ color: var(--text); border-color: var(--gold-dim); }
+
+  .status-row{
+    display:flex; align-items:center; gap:9px;
+    font-size: 13px; color: var(--text-muted);
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; background: var(--line); }
+  .dot.live{ background: var(--flame); box-shadow: 0 0 0 0 rgba(224,90,58,.6); animation: pulse 1.4s infinite; }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 0 rgba(224,90,58,.55); }
+    70%{ box-shadow: 0 0 0 10px rgba(224,90,58,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(224,90,58,0); }
+  }
+
+  .interim{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    min-height: 18px;
+    word-break: break-all;
+  }
+
+  /* verse text */
+  .verse-ref{
+    font-family:'JetBrains Mono', monospace;
+    color: var(--gold);
+    font-size: 13px;
+    letter-spacing: .06em;
+    margin: 18px 0 8px;
+  }
+  .verse-text{
+    line-height: 2.35;
+    font-size: 28px;
+  }
+  .verse-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--text-muted);
+    vertical-align: super;
+    margin-right: 4px;
+  }
+  .w{
+    padding: 1px 3px;
+    border-radius: 5px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .w.pending{ color: var(--text-muted); }
+  .w.ok{ color: var(--ok); text-shadow: 0 0 10px rgba(79,169,126,0.35); }
+  .w.wrong{ color: var(--flame); text-decoration: underline wavy var(--flame); text-underline-offset: 3px; }
+  .w.skipped{ color: var(--flame); opacity: .55; text-decoration: line-through; }
+  .w.cursor{ background: rgba(232,169,59,0.18); border-radius: 5px; }
+
+  /* stats */
+  .stat-row{ display:flex; gap: 24px; }
+  .stat{ flex: 1; min-width: 0; }
+  .timer{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 40px;
+    letter-spacing: 0.02em;
+    color: var(--gold);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .timer-label{ font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+  .score-grid{ margin-top: 16px; display:flex; flex-direction:column; gap: 8px; }
+  .score-row{ display:flex; justify-content:space-between; font-size: 14px; }
+  .score-row .val{ font-family:'JetBrains Mono', monospace; }
+  .score-row.total{
+    border-top: 1px solid var(--line);
+    margin-top: 6px; padding-top: 10px;
+    font-weight: 700; font-size: 16px;
+  }
+  .score-row.total .val{ color: var(--gold); }
+
+  .unsupported{
+    background: rgba(224,90,58,0.12);
+    border: 1px solid var(--flame);
+    color: #f6c9bd;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 18px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">말씀 통독 챌린지 · 누가복음 24:44–49</p>
+    <h1>말씀 <span>용사</span> 챌린지</h1>
+    <p class="subtitle">마이크로 말씀을 읽으면 실시간으로 채점됩니다. 오독·누락 +2초, 구절 건너뜀 +5초.</p>
+  </header>
+
+  <div id="unsupported" class="unsupported">
+    이 브라우저는 음성인식(Web Speech API)을 지원하지 않습니다. 데스크톱/안드로이드 <strong>Chrome</strong> 브라우저 사용을 권장합니다.
+  </div>
+
+  <div class="top-row">
+    <div class="panel toolbar">
+      <div class="controls">
+        <button class="btn-start" id="startBtn">시작</button>
+        <button class="btn-stop" id="stopBtn" disabled>완료</button>
+        <button class="btn-ghost" id="resetBtn">초기화</button>
+      </div>
+      <div class="status-row">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">대기 중</span>
+      </div>
+      <div class="interim" id="interimText"></div>
+    </div>
+
+    <div class="panel record-box">
+      <p class="panel-title">기록</p>
+      <div class="stat-row">
+        <div class="stat">
+          <div class="timer" id="wrongCount">0개</div>
+          <div class="timer-label">오독 · 누락</div>
+        </div>
+        <div class="stat">
+          <div class="timer" id="finalScore">+0.0초</div>
+          <div class="timer-label">추가될 시간</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="panel-title">본문 &middot; 누가복음 24:44&ndash;49</p>
+    <div class="verse-text" id="verseText"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Reference text ----------
+  const VERSES = [
+    { num: 44, text: "또 이르시되 내가 너희와 함께 있을 때에 너희에게 말한 바 곧 모세의 율법과 선지자의 글과 시편에 나를 가리켜 기록된 모든 것이 이루어져야 하리라 한 말이 이것이라 하시고" },
+    { num: 45, text: "이에 그들의 마음을 열어 성경을 깨닫게 하시고" },
+    { num: 46, text: "또 이르시되 이같이 그리스도가 고난을 받고 제삼일에 죽은 자 가운데서 살아날 것과" },
+    { num: 47, text: "또 그의 이름으로 죄 사함을 받게 하는 회개가 예루살렘에서 시작하여 모든 족속에게 전파될 것이 기록되었으니" },
+    { num: 48, text: "너희는 이 모든 일의 증인이라" },
+    { num: 49, text: "볼지어다 내가 내 아버지께서 약속하신 것을 너희에게 보내리니 너희는 위로부터 능력으로 입혀질 때까지 이 성에 머물라 하시니라" }
+  ];
+
+  // flatten to ref token list: {word, verseIdx, wordIdxInVerse}
+  const refTokens = [];
+  VERSES.forEach((v, vi) => {
+    v.text.split(/\s+/).filter(Boolean).forEach(w => {
+      refTokens.push({ word: w, verseIdx: vi });
+    });
+  });
+
+  // ---------- DOM refs ----------
+  const $ = (id) => document.getElementById(id);
+  const verseTextEl = $("verseText");
+  const startBtn = $("startBtn");
+  const stopBtn = $("stopBtn");
+  const resetBtn = $("resetBtn");
+  const statusDot = $("statusDot");
+  const statusText = $("statusText");
+  const interimText = $("interimText");
+  const wrongCountEl = $("wrongCount");
+  const finalScoreEl = $("finalScore");
+  const unsupportedEl = $("unsupported");
+
+  // ---------- Render verse skeleton ----------
+  function renderVerses(wordStatuses){
+    let html = "";
+    let flatIdx = 0;
+    VERSES.forEach((v, vi) => {
+      html += `<span class="verse-ref-inline"><span class="verse-num">${v.num}</span></span>`;
+      v.text.split(/\s+/).filter(Boolean).forEach(w => {
+        const st = wordStatuses ? wordStatuses[flatIdx] : { status: "pending", cursor:false, displayWord: w };
+        const shown = st.displayWord != null ? st.displayWord : w;
+        html += `<span class="w ${st.status}${st.cursor ? ' cursor' : ''}">${escapeHtml(shown)}</span> `;
+        flatIdx++;
+      });
+      html += " ";
+    });
+    verseTextEl.innerHTML = html;
+  }
+  renderVerses(null);
+
+  // ---------- Speech recognition setup ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let recognitionSupported = !!SR;
+  if (!recognitionSupported) {
+    unsupportedEl.style.display = "block";
+    startBtn.disabled = true;
+  } else {
+    recognition = new SR();
+    recognition.lang = "ko-KR";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+  }
+
+  // ---------- State ----------
+  let isRecording = false;
+  let manualStop = false;
+  let finalTranscript = "";
+  let interimTranscript = "";
+
+  // ---------- Text utils ----------
+  function normalizeHyp(str){
+    return str
+      .replace(/[.,!?~"'“”‘’()·…]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  function bigrams(s){
+    if (s.length < 2) return [s];
+    const arr = [];
+    for (let i = 0; i < s.length - 1; i++) arr.push(s.substr(i, 2));
+    return arr;
+  }
+  function diceCoeff(a, b){
+    if (a === b) return 1;
+    const A = bigrams(a), B = bigrams(b).slice();
+    let matches = 0;
+    for (const bg of A) {
+      const idx = B.indexOf(bg);
+      if (idx !== -1) { matches++; B.splice(idx, 1); }
+    }
+    return (2 * matches) / (A.length + bigrams(b).length);
+  }
+
+  // ---------- Scoring ----------
+  // Simple sequential comparison: the Nth word spoken is checked against the
+  // Nth word of the reference text. Correct -> green, wrong -> shown in red
+  // using whatever was actually recognized. The cursor always advances,
+  // matching how reading naturally moves forward regardless of mistakes.
+  function scoreAgainst(hypTokens, isFinal){
+    const n = refTokens.length;
+    const readCount = Math.min(hypTokens.length, n);
+
+    const wordStatuses = refTokens.map((t, idx) => {
+      if (idx < readCount) {
+        const spoken = hypTokens[idx];
+        const ok = diceCoeff(t.word, spoken) >= 0.55;
+        return { status: ok ? "ok" : "wrong", displayWord: ok ? t.word : spoken, cursor: false };
+      }
+      if (isFinal) {
+        return { status: "skipped", displayWord: t.word, cursor: false };
+      }
+      return { status: "pending", displayWord: t.word, cursor: idx === readCount };
+    });
+
+    const wrongWordCount = wordStatuses.filter(w => w.status === "wrong" || w.status === "skipped").length;
+
+    return { wordStatuses, wrongWordCount };
+  }
+
+  function currentHypTokens(){
+    return normalizeHyp((finalTranscript + " " + interimTranscript).trim());
+  }
+
+  function liveUpdate(){
+    const hyp = currentHypTokens();
+    interimText.textContent = hyp.length ? "인식 중: " + hyp.join(" ") : "";
+    const { wordStatuses, wrongWordCount } = scoreAgainst(hyp, false);
+    renderVerses(wordStatuses);
+    wrongCountEl.textContent = wrongWordCount + "개";
+    finalScoreEl.textContent = "+" + (wrongWordCount * 2).toFixed(1) + "초";
+  }
+
+  // ---------- Recognition wiring ----------
+  if (recognitionSupported) {
+    recognition.onresult = (e) => {
+      let interim = "";
+      let final = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const transcript = e.results[i][0].transcript;
+        if (e.results[i].isFinal) final += transcript + " ";
+        else interim += transcript + " ";
+      }
+      if (final) finalTranscript += final;
+      interimTranscript = interim;
+      liveUpdate();
+    };
+
+    recognition.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "audio-capture") return;
+      statusText.textContent = "음성인식 오류: " + e.error;
+    };
+
+    recognition.onend = () => {
+      if (isRecording && !manualStop) {
+        // Chrome sometimes ends after a pause — auto-restart while recording
+        try { recognition.start(); } catch (err) { /* already started */ }
+      }
+    };
+  }
+
+  // ---------- Controls ----------
+  function startReading(){
+    if (!recognitionSupported || isRecording) return;
+    finalTranscript = "";
+    interimTranscript = "";
+    manualStop = false;
+    isRecording = true;
+
+    renderVerses(null);
+    wrongCountEl.textContent = "0개";
+    finalScoreEl.textContent = "+0.0초";
+    interimText.textContent = "";
+
+    try { recognition.start(); } catch (err) { /* ignore double-start */ }
+
+    statusDot.classList.add("live");
+    statusText.textContent = "듣고 있습니다…";
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+  }
+
+  startBtn.addEventListener("click", startReading);
+  stopBtn.addEventListener("click", finishReading);
+
+  function finishReading(){
+    if (!isRecording) return;
+    manualStop = true;
+    isRecording = false;
+    try { recognition.stop(); } catch (err) {}
+
+    statusDot.classList.remove("live");
+    statusText.textContent = "완료";
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+
+    const hyp = currentHypTokens();
+    const { wordStatuses, wrongWordCount } = scoreAgainst(hyp, true);
+    renderVerses(wordStatuses);
+
+    const wrongPenalty = wrongWordCount * 2;
+
+    wrongCountEl.textContent = wrongWordCount + "개";
+    finalScoreEl.textContent = "+" + wrongPenalty.toFixed(1) + "초";
+  }
+
+  resetBtn.addEventListener("click", () => {
+    if (isRecording) {
+      manualStop = true;
+      isRecording = false;
+      try { recognition.stop(); } catch (err) {}
+    }
+    finalTranscript = "";
+    interimTranscript = "";
+    renderVerses(null);
+    wrongCountEl.textContent = "0개";
+    finalScoreEl.textContent = "+0.0초";
+    interimText.textContent = "";
+    statusDot.classList.remove("live");
+    statusText.textContent = "대기 중";
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+  });
+
+  // Spacebar toggles start/finish, unless focus is on a button (avoid double-trigger).
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat) return;
+    if (document.activeElement && document.activeElement.tagName === "BUTTON") return;
+    e.preventDefault();
+    if (isRecording) finishReading();
+    else startReading();
+  });
+
+  function escapeHtml(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+})();
+</script>
+</body>
+</html>
