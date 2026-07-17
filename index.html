@@ -90,6 +90,11 @@
   }
 
   header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
     margin-bottom: 20px;
   }
   .eyebrow{
@@ -125,7 +130,7 @@
     padding-left: 22px;
     border-left: 1px solid var(--line);
   }
-  .toolbar .interim{
+  .toolbar .word-live{
     flex-basis: 100%;
     margin-top: 8px;
   }
@@ -214,12 +219,22 @@
     100%{ box-shadow: 0 0 0 0 rgba(255,122,82,0); }
   }
 
-  .interim{
+  .word-live{
+    background: var(--bg-panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .word-live span{
     font-family:'JetBrains Mono', monospace;
-    font-size: 13px;
-    color: var(--text-muted);
-    min-height: 18px;
-    word-break: break-all;
+    font-weight: 700;
+    font-size: 28px;
+    color: var(--text);
+    white-space: nowrap;
   }
 
   /* verse text */
@@ -258,7 +273,7 @@
 
   /* stats */
   .stat-row{ display:flex; gap: 24px; }
-  .stat{ flex: 1; min-width: 0; }
+  .stat{ flex: 1; min-width: 0; text-align: center; }
   .timer{
     font-family:'JetBrains Mono', monospace;
     font-weight: 700;
@@ -301,9 +316,11 @@
 <div class="wrap">
 
   <header>
-    <p class="eyebrow">말씀 통독 챌린지 · 누가복음 24:44–49</p>
-    <h1>말씀 <span>용사</span> 챌린지</h1>
-    <p class="subtitle">마이크로 말씀을 읽으면 실시간으로 채점됩니다. 오독·누락 +2초, 구절 건너뜀 +5초.</p>
+    <div class="header-titles">
+      <p class="eyebrow">말씀 통독 챌린지 · 누가복음 24:44–49</p>
+      <h1>말씀 <span>용사</span> 챌린지</h1>
+      <p class="subtitle">마이크로 말씀을 읽으세요. 맞게 읽어야 다음 단어로 넘어가고, 완주 시간으로 순위가 갈립니다.</p>
+    </div>
   </header>
 
   <div id="unsupported" class="unsupported">
@@ -321,19 +338,15 @@
         <span class="dot" id="statusDot"></span>
         <span id="statusText">대기 중</span>
       </div>
-      <div class="interim" id="interimText"></div>
+      <div class="word-live" id="wordLive"><span id="wordLiveText">&nbsp;</span></div>
     </div>
 
     <div class="panel record-box">
       <p class="panel-title">기록</p>
       <div class="stat-row">
         <div class="stat">
-          <div class="timer" id="wrongCount">0개</div>
-          <div class="timer-label">오독 · 누락</div>
-        </div>
-        <div class="stat">
-          <div class="timer" id="finalScore">+0.0초</div>
-          <div class="timer-label">추가될 시간</div>
+          <div class="timer" id="finalScore">00:00.0</div>
+          <div class="timer-label">경과 시간</div>
         </div>
       </div>
     </div>
@@ -375,8 +388,7 @@
   const resetBtn = $("resetBtn");
   const statusDot = $("statusDot");
   const statusText = $("statusText");
-  const interimText = $("interimText");
-  const wrongCountEl = $("wrongCount");
+  const wordLiveText = $("wordLiveText");
   const finalScoreEl = $("finalScore");
   const unsupportedEl = $("unsupported");
 
@@ -418,6 +430,25 @@
   let finalTranscript = "";
   let interimTranscript = "";
 
+  // Checkpoint progress: refCursor is the ref word currently being attempted.
+  // It only advances when the tail of what's been spoken since the last
+  // advance matches that word — misreads just get retried, never shifting
+  // anything downstream.
+  let refCursor = 0;
+  let consumedHypLen = 0;
+
+  // ---------- Timer ----------
+  let startTime = 0;
+  let timerInterval = null;
+  function formatTime(sec){
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return String(m).padStart(2, "0") + ":" + s.toFixed(1).padStart(4, "0");
+  }
+  function tick(){
+    finalScoreEl.textContent = formatTime((performance.now() - startTime) / 1000);
+  }
+
   // ---------- Text utils ----------
   function normalizeHyp(str){
     return str
@@ -426,64 +457,82 @@
       .filter(Boolean);
   }
 
-  function bigrams(s){
-    if (s.length < 2) return [s];
-    const arr = [];
-    for (let i = 0; i < s.length - 1; i++) arr.push(s.substr(i, 2));
-    return arr;
-  }
-  function diceCoeff(a, b){
-    if (a === b) return 1;
-    const A = bigrams(a), B = bigrams(b).slice();
-    let matches = 0;
-    for (const bg of A) {
-      const idx = B.indexOf(bg);
-      if (idx !== -1) { matches++; B.splice(idx, 1); }
-    }
-    return (2 * matches) / (A.length + bigrams(b).length);
+  // Character stream for scoring: strip spaces/punctuation entirely so word
+  // breaks (which the recognizer places inconsistently for Korean) can't
+  // throw off the comparison.
+  function toCharStream(str){
+    return str.replace(/[.,!?~"'“”‘’()·…\s]/g, "").split("");
   }
 
   // ---------- Scoring ----------
-  // Simple sequential comparison: the Nth word spoken is checked against the
-  // Nth word of the reference text. Correct -> green, wrong -> shown in red
-  // using whatever was actually recognized. The cursor always advances,
-  // matching how reading naturally moves forward regardless of mistakes.
-  function scoreAgainst(hypTokens, isFinal){
-    const n = refTokens.length;
-    const readCount = Math.min(hypTokens.length, n);
+  // Try to advance the cursor: keep checking whether the most recently
+  // spoken characters match the current target word. Only a match advances;
+  // anything else is treated as an in-progress attempt and retried on the
+  // next update.
+  function tryAdvance(hypChars){
+    while (refCursor < refTokens.length) {
+      const word = refTokens[refCursor].word;
+      const attemptLen = hypChars.length - consumedHypLen;
+      if (attemptLen < word.length) break;
+
+      const tail = hypChars.slice(hypChars.length - word.length);
+      let okCount = 0;
+      for (let i = 0; i < word.length; i++) {
+        if (tail[i] === word[i]) okCount++;
+      }
+      if (okCount / word.length >= 0.6) {
+        refCursor++;
+        consumedHypLen = hypChars.length;
+      } else {
+        break;
+      }
+    }
+  }
+
+  function scoreAgainst(hypChars, isFinal){
+    tryAdvance(hypChars);
+
+    // Did the just-finished attempt at the current word miss? Surface it so
+    // the UI can flag "try again" instead of silently waiting.
+    let attemptFailed = false, failedTail = "";
+    if (!isFinal && refCursor < refTokens.length) {
+      const word = refTokens[refCursor].word;
+      const attemptLen = hypChars.length - consumedHypLen;
+      if (attemptLen >= word.length) {
+        const tail = hypChars.slice(hypChars.length - word.length).join("");
+        let okCount = 0;
+        for (let i = 0; i < word.length; i++) {
+          if (tail[i] === word[i]) okCount++;
+        }
+        if (okCount / word.length < 0.6) { attemptFailed = true; failedTail = tail; }
+      }
+    }
 
     const wordStatuses = refTokens.map((t, idx) => {
-      if (idx < readCount) {
-        const spoken = hypTokens[idx];
-        const ok = diceCoeff(t.word, spoken) >= 0.55;
-        // Live: keep the original word (just recolor) so word length never
-        // changes and the layout doesn't reflow while reading. Only swap in
-        // the actually-spoken word once the reading is final.
-        const displayWord = ok ? t.word : (isFinal ? spoken : t.word);
-        return { status: ok ? "ok" : "wrong", displayWord, cursor: false };
+      if (idx < refCursor) return { status: "ok", displayWord: t.word, cursor: false };
+      if (isFinal) return { status: "skipped", displayWord: t.word, cursor: false };
+      if (idx === refCursor) {
+        return { status: attemptFailed ? "wrong" : "pending", displayWord: t.word, cursor: true };
       }
-      if (isFinal) {
-        return { status: "skipped", displayWord: t.word, cursor: false };
-      }
-      return { status: "pending", displayWord: t.word, cursor: idx === readCount };
+      return { status: "pending", displayWord: t.word, cursor: false };
     });
 
-    const wrongWordCount = wordStatuses.filter(w => w.status === "wrong" || w.status === "skipped").length;
-
-    return { wordStatuses, wrongWordCount };
+    return { wordStatuses, attemptFailed, failedTail };
   }
 
   function currentHypTokens(){
     return normalizeHyp((finalTranscript + " " + interimTranscript).trim());
   }
 
+  function currentHypChars(){
+    return toCharStream(finalTranscript + interimTranscript);
+  }
+
   function liveUpdate(){
     const hyp = currentHypTokens();
-    interimText.textContent = hyp.length ? "인식 중: " + hyp.join(" ") : "";
-    const { wordStatuses, wrongWordCount } = scoreAgainst(hyp, false);
+    wordLiveText.textContent = hyp.length ? hyp[hyp.length - 1] : " ";
+    const { wordStatuses } = scoreAgainst(currentHypChars(), false);
     renderVerses(wordStatuses);
-    wrongCountEl.textContent = wrongWordCount + "개";
-    finalScoreEl.textContent = "+" + (wrongWordCount * 2).toFixed(1) + "초";
   }
 
   // ---------- Recognition wiring ----------
@@ -519,13 +568,17 @@
     if (!recognitionSupported || isRecording) return;
     finalTranscript = "";
     interimTranscript = "";
+    refCursor = 0;
+    consumedHypLen = 0;
     manualStop = false;
     isRecording = true;
 
     renderVerses(null);
-    wrongCountEl.textContent = "0개";
-    finalScoreEl.textContent = "+0.0초";
-    interimText.textContent = "";
+    finalScoreEl.textContent = "00:00.0";
+    wordLiveText.textContent = " ";
+
+    startTime = performance.now();
+    timerInterval = setInterval(tick, 100);
 
     try { recognition.start(); } catch (err) { /* ignore double-start */ }
 
@@ -542,6 +595,7 @@
     if (!isRecording) return;
     manualStop = true;
     isRecording = false;
+    clearInterval(timerInterval);
     try { recognition.stop(); } catch (err) {}
 
     statusDot.classList.remove("live");
@@ -549,14 +603,10 @@
     startBtn.disabled = false;
     stopBtn.disabled = true;
 
-    const hyp = currentHypTokens();
-    const { wordStatuses, wrongWordCount } = scoreAgainst(hyp, true);
+    const { wordStatuses } = scoreAgainst(currentHypChars(), true);
     renderVerses(wordStatuses);
 
-    const wrongPenalty = wrongWordCount * 2;
-
-    wrongCountEl.textContent = wrongWordCount + "개";
-    finalScoreEl.textContent = "+" + wrongPenalty.toFixed(1) + "초";
+    finalScoreEl.textContent = formatTime((performance.now() - startTime) / 1000);
   }
 
   resetBtn.addEventListener("click", () => {
@@ -565,12 +615,14 @@
       isRecording = false;
       try { recognition.stop(); } catch (err) {}
     }
+    clearInterval(timerInterval);
     finalTranscript = "";
     interimTranscript = "";
+    refCursor = 0;
+    consumedHypLen = 0;
     renderVerses(null);
-    wrongCountEl.textContent = "0개";
-    finalScoreEl.textContent = "+0.0초";
-    interimText.textContent = "";
+    finalScoreEl.textContent = "00:00.0";
+    wordLiveText.textContent = " ";
     statusDot.classList.remove("live");
     statusText.textContent = "대기 중";
     startBtn.disabled = false;
