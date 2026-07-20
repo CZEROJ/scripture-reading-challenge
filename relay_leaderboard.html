@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>릴레이 최종 기록</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+  :root{
+    --line: #d0d0d0;
+    --header-bg: #f0f0f0;
+    --accent: #1a73e8;
+    --danger: #d93025;
+    --text: #202124;
+    --text-muted: #5f6368;
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0;
+    background: #ffffff;
+    color: var(--text);
+    font-family: 'Noto Sans KR', Calibri, Arial, sans-serif;
+  }
+
+  .wrap{
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 20px 56px;
+  }
+
+  .layout{ display:flex; gap: 24px; align-items:flex-start; }
+  .table-col{ flex: 1 1 600px; min-width: 0; }
+  .form-col{
+    flex: 0 0 280px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  @media (max-width: 760px){
+    .layout{ flex-direction: column; }
+    .form-col{ flex-basis: auto; width: 100%; }
+  }
+
+  .field{ margin-bottom: 8px; }
+  .field label{
+    display:block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+  .field input[type=text]{ width: 100%; padding: 6px 8px; }
+  .time-field{ display:flex; align-items:center; gap:6px; }
+  .time-field input[type=number]{ width: 60px; padding: 6px 8px; }
+  .form-col .btn-add{ width: 100%; padding: 7px; margin-top: 2px; }
+
+  header{ margin-bottom: 20px; }
+  h1{
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text);
+  }
+  .subtitle{ color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+  .form-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px; }
+  input[type=text], input[type=number]{
+    background: #fff;
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input[type=text]::placeholder, input[type=number]::placeholder{ color: #9aa0a6; }
+  input[type=text]:focus-visible, input[type=number]:focus-visible, button:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  button{
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    background: #fff;
+  }
+  button:active{ transform: scale(0.98); }
+  .btn-add{ background: var(--accent); color: #fff; border-color: var(--accent); flex: 0 0 auto; }
+  .btn-add:hover{ background: #1558b0; }
+  .btn-ghost{ background: #fff; color: var(--text-muted); }
+  .btn-ghost:hover{ background: #f5f5f5; }
+
+  .hint{ color: var(--text-muted); font-size: 12px; margin: 0 0 20px; }
+
+  table{ width:100%; border-collapse: collapse; border: 1px solid var(--line); }
+  th, td{
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    font-size: 14px;
+  }
+  th{
+    background: var(--header-bg);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  tbody tr:nth-child(even){ background: #fafafa; }
+  .col-rank{ width: 44px; text-align: center; color: var(--text-muted); white-space: nowrap; }
+  .col-time{ font-family: 'Consolas', monospace; }
+  .col-del{ width: 48px; text-align: center; white-space: nowrap; }
+  tr.rank-1 td{ background: #fff8e1; font-weight: 700; }
+  tr.row-empty td{ color: #bbb; }
+  .row-del-btn{
+    background: transparent; border: none; color: var(--text-muted);
+    font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 4px;
+  }
+  .row-del-btn:hover{ color: var(--danger); background: #fce8e6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>릴레이 최종 기록</h1>
+    <p class="subtitle">팀 이름과 완주 시간을 입력하면 빠른 순으로 자동 정렬됩니다.</p>
+  </header>
+
+  <div class="layout">
+    <div class="table-col">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-rank">순위</th>
+            <th>팀 이름</th>
+            <th class="col-time">시간</th>
+            <th>전화번호</th>
+            <th class="col-del">삭제</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div style="margin-top:14px;">
+        <button class="btn-ghost" id="clearBtn" style="font-size:12px; padding:6px 12px;">전체 초기화</button>
+      </div>
+    </div>
+
+    <div class="form-col">
+      <div class="field">
+        <label>팀이름</label>
+        <input type="text" id="teamInput" maxlength="30" />
+      </div>
+      <div class="field">
+        <label>시간</label>
+        <div class="time-field">
+          <input type="number" id="minInput" min="0" />
+          <span>분</span>
+          <input type="number" id="secInput" min="0" max="59" />
+          <span>초</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>전화번호</label>
+        <div class="time-field">
+          <input type="text" id="phone1Input" maxlength="3" style="width:52px;" placeholder="010" />
+          <span>-</span>
+          <input type="text" id="phone2Input" maxlength="4" style="width:60px;" placeholder="1234" />
+          <span>-</span>
+          <input type="text" id="phone3Input" maxlength="4" style="width:60px;" placeholder="1234" />
+        </div>
+      </div>
+      <button class="btn-add" id="addBtn">등록</button>
+      <p class="hint" style="margin-top:10px;">세 칸 모두 비워둬도 등록할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const teamInput = $("teamInput");
+  const minInput = $("minInput");
+  const secInput = $("secInput");
+  const phone1Input = $("phone1Input");
+  const phone2Input = $("phone2Input");
+  const phone3Input = $("phone3Input");
+  const addBtn = $("addBtn");
+  const clearBtn = $("clearBtn");
+  const tableBody = $("tableBody");
+
+  const KEY = "relayFinalLeaderboard";
+  const SIZE = 15;
+
+  function parseTime(str){
+    str = (str || "").trim();
+    if (!str) return Infinity;
+    if (str.includes(":")) {
+      const parts = str.split(":").map(s => s.trim());
+      if (parts.length !== 2) return Infinity;
+      const m = parseFloat(parts[0]);
+      const s = parseFloat(parts[1]);
+      if (isNaN(m) || isNaN(s)) return Infinity;
+      return m * 60 + s;
+    }
+    const n = parseFloat(str);
+    return isNaN(n) ? Infinity : n;
+  }
+
+  function load(){
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (err) { return []; }
+  }
+  function save(list){
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (err) {}
+  }
+
+  function render(){
+    const list = load()
+      .slice()
+      .sort((a, b) => parseTime(a.time) - parseTime(b.time))
+      .slice(0, SIZE);
+
+    const rows = [];
+    for (let i = 0; i < SIZE; i++) {
+      const r = list[i];
+      if (r) {
+        rows.push(`
+          <tr class="${i === 0 ? 'rank-1' : ''}">
+            <td class="col-rank">${i + 1}</td>
+            <td class="col-name">${escapeHtml(r.team || "이름 없음")}</td>
+            <td class="col-time">${escapeHtml(r.time || "")}</td>
+            <td>${escapeHtml(r.phone || "")}</td>
+            <td class="col-del"><button class="row-del-btn" data-ts="${r.ts}" title="삭제" aria-label="삭제">&times;</button></td>
+          </tr>
+        `);
+      } else {
+        rows.push(`
+          <tr class="row-empty">
+            <td class="col-rank">${i + 1}</td>
+            <td></td>
+            <td class="col-time"></td>
+            <td></td>
+            <td class="col-del"></td>
+          </tr>
+        `);
+      }
+    }
+    tableBody.innerHTML = rows.join("");
+  }
+
+  addBtn.addEventListener("click", () => {
+    const team = teamInput.value.trim();
+    const min = minInput.value.trim();
+    const sec = secInput.value.trim();
+    const p1 = phone1Input.value.trim();
+    const p2 = phone2Input.value.trim();
+    const p3 = phone3Input.value.trim();
+    const phone = (p1 || p2 || p3) ? `${p1}-${p2}-${p3}` : "";
+    const time = (min || sec) ? `${min || 0}:${String(sec || 0).padStart(2, "0")}` : "";
+    if (!team && !time && !phone) return;
+
+    const list = load();
+    list.push({ team, time, phone, ts: Date.now() });
+    save(list);
+
+    teamInput.value = "";
+    minInput.value = "";
+    secInput.value = "";
+    phone1Input.value = "";
+    phone2Input.value = "";
+    phone3Input.value = "";
+    teamInput.focus();
+    render();
+  });
+
+  [teamInput, minInput, secInput, phone1Input, phone2Input, phone3Input].forEach(el => {
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addBtn.click();
+    });
+  });
+
+  tableBody.addEventListener("click", (e) => {
+    const btn = e.target.closest(".row-del-btn");
+    if (!btn) return;
+    const ts = Number(btn.dataset.ts);
+    save(load().filter(r => r.ts !== ts));
+    render();
+  });
+
+  clearBtn.addEventListener("click", () => {
+    if (confirm("모든 기록을 초기화할까요?")) {
+      save([]);
+      render();
+    }
+  });
+
+  function escapeHtml(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
