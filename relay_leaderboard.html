@@ -56,6 +56,8 @@
   .form-col .btn-add{ width: 100%; padding: 7px; margin-top: 2px; }
 
   header{ margin-bottom: 20px; }
+  .title-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .title-row h1{ margin: 0; }
   h1{
     font-size: 22px;
     font-weight: 700;
@@ -127,7 +129,10 @@
 <div class="wrap">
 
   <header>
-    <h1>릴레이 최종 기록</h1>
+    <div class="title-row">
+      <h1>릴레이 최종 기록</h1>
+      <button class="btn-ghost" id="clearBtn" style="font-size:12px; padding:6px 12px;">전체 초기화</button>
+    </div>
     <p class="subtitle">팀 이름과 완주 시간을 입력하면 빠른 순으로 자동 정렬됩니다.</p>
   </header>
 
@@ -145,9 +150,6 @@
         </thead>
         <tbody id="tableBody"></tbody>
       </table>
-      <div style="margin-top:14px;">
-        <button class="btn-ghost" id="clearBtn" style="font-size:12px; padding:6px 12px;">전체 초기화</button>
-      </div>
     </div>
 
     <div class="form-col">

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -78,7 +78,6 @@
     border-radius: 30px;
     box-shadow: var(--fire-glow);
   }
-  /* vertical beam: taller, crossbar sits well above center for a long lower shaft */
   .cross-bars::before{
     left: 50%; top: 20px;
     width: 84px; height: 620px;
@@ -145,7 +144,41 @@
   }
   .subtitle{ color: var(--text-muted); font-size: 14px; margin-top: 6px; }
 
-  /* toolbar (team name + controls) */
+  /* ---------- tab bar ---------- */
+  .title-row{
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .tab-bar{
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tab-btn{
+    font-family:'Noto Sans KR', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .tab-btn:hover{ color: var(--text); }
+  .tab-btn.active{
+    background: var(--fire);
+    color: #2a1000;
+    border-color: transparent;
+    box-shadow: var(--fire-glow);
+  }
+  .tab-panel{ display: none; }
+  .tab-panel.active{ display: block; }
+
+  /* toolbar (controls) */
   .toolbar{
     display:flex; align-items:center; gap: 22px; flex-wrap: wrap;
   }
@@ -178,6 +211,16 @@
     .top-row{ grid-template-columns: 1fr; }
   }
 
+  .layout{
+    display:grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 18px;
+  }
+  .layout > div{ display:flex; flex-direction:column; }
+  @media (max-width: 880px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+
   .panel{
     background: var(--bg-panel);
     border-radius: var(--radius);
@@ -192,10 +235,16 @@
     color: var(--text-muted);
     margin: 0 0 14px;
   }
+  .panel-title-row{
+    display:flex; align-items:center; justify-content:space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .panel-title-row .panel-title{ margin: 0; }
 
   /* controls */
   .controls{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  input[type=text]{
+  #panel-ranked input[type=text]{
     background: var(--bg-panel-2);
     border: 1px solid var(--line);
     color: var(--text);
@@ -203,16 +252,16 @@
     border-radius: 9px;
     font-size: 14px;
     font-family: inherit;
-    flex: 1 1 180px;
-    min-width: 140px;
-    max-width: 260px;
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: 280px;
   }
-  input[type=text]::placeholder{ color: var(--text-muted); }
-  input[type=text]:focus-visible, button:focus-visible{
+  #panel-ranked input[type=text]::placeholder{ color: var(--text-muted); }
+  #panel-ranked input[type=text]:focus-visible{
     outline: 2px solid var(--gold);
     outline-offset: 2px;
   }
-  button{
+  .tab-panel button{
     font-family:'Noto Sans KR', sans-serif;
     font-weight: 700;
     font-size: 14px;
@@ -222,8 +271,9 @@
     cursor: pointer;
     transition: transform .08s ease, background .15s ease, opacity .15s ease;
   }
-  button:active{ transform: scale(0.97); }
-  button:disabled{ opacity: 0.35; cursor: not-allowed; }
+  .tab-panel button:focus-visible{ outline: 2px solid var(--gold); outline-offset: 2px; }
+  .tab-panel button:active{ transform: scale(0.97); }
+  .tab-panel button:disabled{ opacity: 0.35; cursor: not-allowed; }
   .btn-start{ background: var(--fire); color: #2a1000; box-shadow: var(--fire-glow); }
   .btn-start:hover:not(:disabled){ filter: brightness(1.08); }
   .btn-stop{ background: rgba(255,122,82,0.14); color: #f2a087; border-color: rgba(255,122,82,0.65); }
@@ -262,17 +312,6 @@
   }
 
   /* verse text */
-  .verse-ref{
-    font-family:'JetBrains Mono', monospace;
-    color: var(--gold);
-    font-size: 13px;
-    letter-spacing: .06em;
-    margin: 18px 0 8px;
-  }
-  .verse-text{
-    line-height: 2.35;
-    font-size: 28px;
-  }
   .verse-num{
     font-family:'JetBrains Mono', monospace;
     font-size: 16px;
@@ -294,6 +333,8 @@
     box-shadow: 0 0 10px rgba(255,140,50,0.3);
     border-radius: 5px;
   }
+  #panel-relay .verse-text{ line-height: 2.35; font-size: 28px; }
+  #panel-ranked .verse-text{ line-height: 2.2; font-size: 21px; }
 
   /* stats */
   .stat-row{ display:flex; gap: 24px; }
@@ -313,15 +354,36 @@
   }
   .timer-label{ font-size: 13px; color: var(--text-muted); margin-top: 5px; }
 
-  .score-grid{ margin-top: 16px; display:flex; flex-direction:column; gap: 8px; }
-  .score-row{ display:flex; justify-content:space-between; font-size: 14px; }
-  .score-row .val{ font-family:'JetBrains Mono', monospace; }
-  .score-row.total{
-    border-top: 1px solid var(--line);
-    margin-top: 6px; padding-top: 10px;
-    font-weight: 700; font-size: 16px;
+  /* leaderboard (ranked tab) */
+  #ranked_leaderboard{ display:flex; flex-direction:column; }
+  .lb-row{
+    display:flex; align-items:center; gap: 10px;
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
   }
-  .score-row.total .val{ color: var(--gold); }
+  .lb-row:last-child{ border-bottom: none; }
+  .lb-rank{
+    font-family:'JetBrains Mono', monospace;
+    width: 26px; color: var(--text-muted); font-size: 13px;
+  }
+  .lb-row:nth-child(1) .lb-rank, .lb-row:nth-child(1) .lb-name{ color: var(--gold); }
+  .lb-name{ flex:1; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb-time{ font-family:'JetBrains Mono', monospace; color: var(--text-muted); }
+  .lb-empty{ color: var(--text-muted); font-size: 13px; padding: 6px 4px; }
+  .lb-row-empty{ opacity: 0.35; }
+  .lb-row-empty .lb-name, .lb-row-empty .lb-time{ font-weight: 400; }
+  .lb-delete{
+    flex: 0 0 auto;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .lb-delete:hover{ color: var(--flame); background: rgba(255,122,82,0.14); }
 
   .unsupported{
     background: rgba(255,122,82,0.12);
@@ -333,6 +395,111 @@
     margin-bottom: 18px;
     display: none;
   }
+
+  /* ---------- ledger tab (plain Excel-style, light) ---------- */
+  .ledger-scope{
+    --lg-line: #d0d0d0;
+    --lg-header-bg: #f0f0f0;
+    --lg-accent: #1a73e8;
+    --lg-danger: #d93025;
+    --lg-text: #202124;
+    --lg-text-muted: #5f6368;
+    background: #ffffff;
+    color: var(--lg-text);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .ledger-scope h2{
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--lg-text);
+  }
+  .ledger-title-row{
+    display:flex; align-items:center; justify-content:space-between;
+    gap: 12px;
+  }
+  .ledger-scope .subtitle2{ color: var(--lg-text-muted); font-size: 13px; margin: 4px 0 20px; }
+
+  .ledger-layout{ display:flex; gap: 24px; align-items:flex-start; }
+  .ledger-table-col{ flex: 1 1 600px; min-width: 0; }
+  .ledger-form-col{
+    flex: 0 0 280px;
+    border: 1px solid var(--lg-line);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  @media (max-width: 760px){
+    .ledger-layout{ flex-direction: column; }
+    .ledger-form-col{ flex-basis: auto; width: 100%; }
+  }
+
+  .ledger-field{ margin-bottom: 8px; }
+  .ledger-field label{
+    display:block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--lg-text-muted);
+    margin-bottom: 3px;
+  }
+  .ledger-scope input[type=text], .ledger-scope input[type=number]{
+    background: #fff;
+    border: 1px solid var(--lg-line);
+    color: var(--lg-text);
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .ledger-field input[type=text]{ width: 100%; }
+  .ledger-time-field{ display:flex; align-items:center; gap:6px; }
+  .ledger-time-field input[type=number]{ width: 60px; }
+  .ledger-scope input[type=text]::placeholder, .ledger-scope input[type=number]::placeholder{ color: #9aa0a6; }
+  .ledger-scope input[type=text]:focus-visible, .ledger-scope input[type=number]:focus-visible, .ledger-scope button:focus-visible{
+    outline: 2px solid var(--lg-accent);
+    outline-offset: 1px;
+  }
+  .ledger-scope button{
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 4px;
+    border: 1px solid var(--lg-line);
+    cursor: pointer;
+    background: #fff;
+  }
+  .ledger-scope button:active{ transform: scale(0.98); }
+  .ledger-scope button.ledger-btn-add{ background: var(--lg-accent); color: #fff; border-color: var(--lg-accent); width: 100%; padding: 7px; margin-top: 2px; }
+  .ledger-scope button.ledger-btn-add:hover{ background: #1558b0; }
+  .ledger-btn-ghost{ background: #fff; color: var(--lg-text-muted); }
+  .ledger-btn-ghost:hover{ background: #f5f5f5; }
+  .ledger-hint{ color: var(--lg-text-muted); font-size: 12px; margin: 10px 0 0; }
+
+  .ledger-scope table{ width:100%; border-collapse: collapse; border: 1px solid var(--lg-line); }
+  .ledger-scope th, .ledger-scope td{
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid var(--lg-line);
+    font-size: 14px;
+  }
+  .ledger-scope th{
+    background: var(--lg-header-bg);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--lg-text);
+  }
+  .ledger-scope tbody tr:nth-child(even){ background: #fafafa; }
+  .ledger-col-rank{ width: 44px; text-align: center; color: var(--lg-text-muted); white-space: nowrap; }
+  .ledger-col-time{ font-family: 'Consolas', monospace; }
+  .ledger-col-del{ width: 48px; text-align: center; white-space: nowrap; }
+  .ledger-scope tr.rank-1 td{ background: #fff8e1; font-weight: 700; }
+  .ledger-scope tr.row-empty td{ color: #bbb; }
+  .ledger-row-del-btn{
+    background: transparent; border: none; color: var(--lg-text-muted);
+    font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 4px;
+  }
+  .ledger-row-del-btn:hover{ color: var(--lg-danger); background: #fce8e6; }
 </style>
 </head>
 <body>
@@ -342,7 +509,14 @@
   <header>
     <div class="header-titles">
       <p class="eyebrow">말씀 통독 챌린지 · 누가복음 24:44–49</p>
-      <h1>말씀 <span>용사</span> 챌린지</h1>
+      <div class="title-row">
+        <h1>말씀 <span>용사</span></h1>
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="relay">릴레이 챌린지</button>
+          <button class="tab-btn" data-tab="ranked">개인 순위전</button>
+          <button class="tab-btn" data-tab="ledger">최종 기록판</button>
+        </div>
+      </div>
       <p class="subtitle">마이크로 말씀을 읽으세요. 맞게 읽어야 다음 단어로 넘어가고, 완주 시간으로 순위가 갈립니다.</p>
     </div>
     <div class="side-note">
@@ -356,42 +530,165 @@
     이 브라우저는 음성인식(Web Speech API)을 지원하지 않습니다. 데스크톱/안드로이드 <strong>Chrome</strong> 브라우저 사용을 권장합니다.
   </div>
 
-  <div class="top-row">
-    <div class="panel toolbar">
-      <div class="controls">
-        <button class="btn-start" id="startBtn">시작</button>
-        <button class="btn-stop" id="stopBtn" disabled>완료</button>
-        <button class="btn-ghost" id="resetBtn">초기화</button>
+  <!-- ================= TAB 1: RELAY CHALLENGE ================= -->
+  <div class="tab-panel active" id="panel-relay" data-panel="relay">
+    <div class="top-row">
+      <div class="panel toolbar">
+        <div class="controls">
+          <button class="btn-start" id="relay_startBtn">시작</button>
+          <button class="btn-stop" id="relay_stopBtn" disabled>완료</button>
+          <button class="btn-ghost" id="relay_resetBtn">초기화</button>
+        </div>
+        <div class="status-row">
+          <span class="dot" id="relay_statusDot"></span>
+          <span id="relay_statusText">대기 중</span>
+        </div>
+        <div class="word-live" id="relay_wordLive"><span id="relay_wordLiveText">&nbsp;</span></div>
       </div>
-      <div class="status-row">
-        <span class="dot" id="statusDot"></span>
-        <span id="statusText">대기 중</span>
+
+      <div class="panel record-box">
+        <p class="panel-title">기록</p>
+        <div class="stat-row">
+          <div class="stat">
+            <div class="timer" id="relay_finalScore">00:00.0</div>
+            <div class="timer-label">경과 시간</div>
+          </div>
+        </div>
       </div>
-      <div class="word-live" id="wordLive"><span id="wordLiveText">&nbsp;</span></div>
     </div>
 
-    <div class="panel record-box">
-      <p class="panel-title">기록</p>
-      <div class="stat-row">
-        <div class="stat">
-          <div class="timer" id="finalScore">00:00.0</div>
-          <div class="timer-label">경과 시간</div>
+    <div class="panel">
+      <p class="panel-title">본문 &middot; 누가복음 24:44&ndash;49</p>
+      <div class="verse-text" id="relay_verseText"></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 2: RANKED (INDIVIDUAL) ================= -->
+  <div class="tab-panel" id="panel-ranked" data-panel="ranked">
+    <div class="layout">
+      <div>
+        <div class="panel toolbar">
+          <div class="controls">
+            <input type="text" id="ranked_playerName" placeholder="이름 (예: 홍길동)" maxlength="20" />
+            <button class="btn-start" id="ranked_startBtn">시작</button>
+            <button class="btn-stop" id="ranked_stopBtn" disabled>완료</button>
+            <button class="btn-ghost" id="ranked_resetBtn">초기화</button>
+          </div>
+          <div class="status-row">
+            <span class="dot" id="ranked_statusDot"></span>
+            <span id="ranked_statusText">대기 중</span>
+          </div>
+          <div class="word-live" id="ranked_wordLive"><span id="ranked_wordLiveText">&nbsp;</span></div>
+        </div>
+
+        <div class="panel">
+          <p class="panel-title">본문 &middot; 누가복음 24:44&ndash;49</p>
+          <div class="verse-text" id="ranked_verseText"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <p class="panel-title">기록</p>
+          <div class="stat-row">
+            <div class="stat">
+              <div class="timer" id="ranked_finalScore">00:00.0</div>
+              <div class="timer-label">경과 시간</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title-row">
+            <p class="panel-title">말씀 용사 TOP 10</p>
+            <button class="btn-ghost" id="ranked_clearLbBtn" style="font-size:12px; padding:6px 12px;">순위 초기화</button>
+          </div>
+          <div id="ranked_leaderboard"><div class="lb-empty">아직 기록이 없습니다.</div></div>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="panel">
-    <p class="panel-title">본문 &middot; 누가복음 24:44&ndash;49</p>
-    <div class="verse-text" id="verseText"></div>
+  <!-- ================= TAB 3: FINAL LEDGER ================= -->
+  <div class="tab-panel" id="panel-ledger" data-panel="ledger">
+    <div class="ledger-scope">
+      <div class="ledger-title-row">
+        <h2>릴레이 최종 기록</h2>
+        <button class="ledger-btn-ghost" id="ledger_clearBtn" style="font-size:12px; padding:6px 12px;">전체 초기화</button>
+      </div>
+      <p class="subtitle2">팀 이름과 완주 시간을 입력하면 빠른 순으로 자동 정렬됩니다.</p>
+
+      <div class="ledger-layout">
+        <div class="ledger-table-col">
+          <table>
+            <thead>
+              <tr>
+                <th class="ledger-col-rank">순위</th>
+                <th>팀 이름</th>
+                <th class="ledger-col-time">시간</th>
+                <th>전화번호</th>
+                <th class="ledger-col-del">삭제</th>
+              </tr>
+            </thead>
+            <tbody id="ledger_tableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="ledger-form-col">
+          <div class="ledger-field">
+            <label>팀이름</label>
+            <input type="text" id="ledger_teamInput" maxlength="30" />
+          </div>
+          <div class="ledger-field">
+            <label>시간</label>
+            <div class="ledger-time-field">
+              <input type="number" id="ledger_minInput" min="0" />
+              <span>분</span>
+              <input type="number" id="ledger_secInput" min="0" max="59" />
+              <span>초</span>
+            </div>
+          </div>
+          <div class="ledger-field">
+            <label>전화번호</label>
+            <div class="ledger-time-field">
+              <input type="text" id="ledger_phone1Input" maxlength="3" style="width:52px;" placeholder="010" />
+              <span>-</span>
+              <input type="text" id="ledger_phone2Input" maxlength="4" style="width:60px;" placeholder="1234" />
+              <span>-</span>
+              <input type="text" id="ledger_phone3Input" maxlength="4" style="width:60px;" placeholder="1234" />
+            </div>
+          </div>
+          <button class="ledger-btn-add" id="ledger_addBtn">등록</button>
+          <p class="ledger-hint">세 칸 모두 비워둬도 등록할 수 있습니다.</p>
+        </div>
+      </div>
+    </div>
   </div>
+
 </div>
 
 <script>
 (function(){
   "use strict";
 
-  // ---------- Reference text ----------
+  // ---------- Tab switching ----------
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const tabPanels = document.querySelectorAll(".tab-panel");
+  function activateTab(name){
+    tabBtns.forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    tabPanels.forEach(p => p.classList.toggle("active", p.dataset.panel === name));
+    try { localStorage.setItem("scriptureAppLastTab", name); } catch (err) {}
+  }
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+  });
+  (function initTab(){
+    let last = null;
+    try { last = localStorage.getItem("scriptureAppLastTab"); } catch (err) {}
+    if (last && document.querySelector(`.tab-panel[data-panel="${last}"]`)) activateTab(last);
+  })();
+
+  // ---------- Shared reference text ----------
   const VERSES = [
     { num: 44, text: "또 이르시되 내가 너희와 함께 있을 때에 너희에게 말한 바 곧 모세의 율법과 선지자의 글과 시편에 나를 가리켜 기록된 모든 것이 이루어져야 하리라 한 말이 이것이라 하시고" },
     { num: 45, text: "이에 그들의 마음을 열어 성경을 깨닫게 하시고" },
@@ -400,8 +697,6 @@
     { num: 48, text: "너희는 이 모든 일의 증인이라" },
     { num: 49, text: "볼지어다 내가 내 아버지께서 약속하신 것을 너희에게 보내리니 너희는 위로부터 능력으로 입혀질 때까지 이 성에 머물라 하시니라" }
   ];
-
-  // flatten to ref token list: {word, verseIdx, wordIdxInVerse}
   const refTokens = [];
   VERSES.forEach((v, vi) => {
     v.text.split(/\s+/).filter(Boolean).forEach(w => {
@@ -409,20 +704,21 @@
     });
   });
 
-  // ---------- DOM refs ----------
-  const $ = (id) => document.getElementById(id);
-  const verseTextEl = $("verseText");
-  const startBtn = $("startBtn");
-  const stopBtn = $("stopBtn");
-  const resetBtn = $("resetBtn");
-  const statusDot = $("statusDot");
-  const statusText = $("statusText");
-  const wordLiveText = $("wordLiveText");
-  const finalScoreEl = $("finalScore");
-  const unsupportedEl = $("unsupported");
-
-  // ---------- Render verse skeleton ----------
-  function renderVerses(wordStatuses){
+  function escapeHtml(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  function normalizeHyp(str){
+    return str
+      .replace(/[.,!?~"'“”‘’()·…]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+  function toCharStream(str){
+    return str.replace(/[.,!?~"'“”‘’()·…\s]/g, "").split("");
+  }
+  function renderVerses(verseTextEl, wordStatuses){
     let html = "";
     let flatIdx = 0;
     VERSES.forEach((v, vi) => {
@@ -437,241 +733,444 @@
     });
     verseTextEl.innerHTML = html;
   }
-  renderVerses(null);
-
-  // ---------- Speech recognition setup ----------
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
-  let recognitionSupported = !!SR;
-  if (!recognitionSupported) {
-    unsupportedEl.style.display = "block";
-    startBtn.disabled = true;
-  } else {
-    recognition = new SR();
-    recognition.lang = "ko-KR";
-    recognition.continuous = true;
-    recognition.interimResults = true;
-  }
-
-  // ---------- State ----------
-  let isRecording = false;
-  let manualStop = false;
-  let finalTranscript = "";
-  let interimTranscript = "";
-
-  // Checkpoint progress: refCursor is the ref word currently being attempted.
-  // It only advances when the tail of what's been spoken since the last
-  // advance matches that word — misreads just get retried, never shifting
-  // anything downstream.
-  let refCursor = 0;
-  let consumedHypLen = 0;
-
-  // ---------- Timer ----------
-  let startTime = 0;
-  let timerInterval = null;
   function formatTime(sec){
     const m = Math.floor(sec / 60);
     const s = sec - m * 60;
     return String(m).padStart(2, "0") + ":" + s.toFixed(1).padStart(4, "0");
   }
-  function tick(){
-    finalScoreEl.textContent = formatTime((performance.now() - startTime) / 1000);
-  }
 
-  // ---------- Text utils ----------
-  function normalizeHyp(str){
-    return str
-      .replace(/[.,!?~"'“”‘’()·…]/g, " ")
-      .split(/\s+/)
-      .filter(Boolean);
-  }
+  // ---------- Factory: builds one independent reading-challenge instance ----------
+  // `ids` maps logical names to this instance's DOM element ids so the two
+  // tabs (relay / ranked) never collide even though they share all markup.
+  function createChallenge(ids, opts){
+    opts = opts || {};
+    const $ = (id) => document.getElementById(id);
+    const verseTextEl = $(ids.verseText);
+    const startBtn = $(ids.startBtn);
+    const stopBtn = $(ids.stopBtn);
+    const resetBtn = $(ids.resetBtn);
+    const statusDot = $(ids.statusDot);
+    const statusText = $(ids.statusText);
+    const wordLiveText = $(ids.wordLiveText);
+    const finalScoreEl = $(ids.finalScore);
+    const playerNameEl = ids.playerName ? $(ids.playerName) : null;
 
-  // Character stream for scoring: strip spaces/punctuation entirely so word
-  // breaks (which the recognizer places inconsistently for Korean) can't
-  // throw off the comparison.
-  function toCharStream(str){
-    return str.replace(/[.,!?~"'“”‘’()·…\s]/g, "").split("");
-  }
+    renderVerses(verseTextEl, null);
 
-  // ---------- Scoring ----------
-  // Try to advance the cursor: keep checking whether the most recently
-  // spoken characters match the current target word. Only a match advances;
-  // anything else is treated as an in-progress attempt and retried on the
-  // next update.
-  function tryAdvance(hypChars){
-    while (refCursor < refTokens.length) {
-      const word = refTokens[refCursor].word;
-      const attemptLen = hypChars.length - consumedHypLen;
-      if (attemptLen < word.length) break;
-
-      const tail = hypChars.slice(hypChars.length - word.length);
-      let okCount = 0;
-      for (let i = 0; i < word.length; i++) {
-        if (tail[i] === word[i]) okCount++;
-      }
-      if (okCount / word.length >= 0.6) {
-        refCursor++;
-        consumedHypLen = hypChars.length;
-      } else {
-        break;
-      }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    const recognitionSupported = !!SR;
+    if (!recognitionSupported) {
+      const unsupportedEl = $("unsupported");
+      if (unsupportedEl) unsupportedEl.style.display = "block";
+      startBtn.disabled = true;
+    } else {
+      recognition = new SR();
+      recognition.lang = "ko-KR";
+      recognition.continuous = true;
+      recognition.interimResults = true;
     }
-  }
 
-  function scoreAgainst(hypChars, isFinal){
-    tryAdvance(hypChars);
+    let isRecording = false;
+    let manualStop = false;
+    let finalTranscript = "";
+    let interimTranscript = "";
+    let refCursor = 0;
+    let consumedHypLen = 0;
+    let startTime = 0;
+    let timerInterval = null;
 
-    // Did the just-finished attempt at the current word miss? Surface it so
-    // the UI can flag "try again" instead of silently waiting.
-    let attemptFailed = false, failedTail = "";
-    if (!isFinal && refCursor < refTokens.length) {
-      const word = refTokens[refCursor].word;
-      const attemptLen = hypChars.length - consumedHypLen;
-      if (attemptLen >= word.length) {
-        const tail = hypChars.slice(hypChars.length - word.length).join("");
+    function tick(){
+      finalScoreEl.textContent = formatTime((performance.now() - startTime) / 1000);
+    }
+
+    function tryAdvance(hypChars){
+      while (refCursor < refTokens.length) {
+        const word = refTokens[refCursor].word;
+        const attemptLen = hypChars.length - consumedHypLen;
+        if (attemptLen < word.length) break;
+        const tail = hypChars.slice(hypChars.length - word.length);
         let okCount = 0;
         for (let i = 0; i < word.length; i++) {
           if (tail[i] === word[i]) okCount++;
         }
-        if (okCount / word.length < 0.6) { attemptFailed = true; failedTail = tail; }
+        if (okCount / word.length >= 0.6) {
+          refCursor++;
+          consumedHypLen = hypChars.length;
+        } else {
+          break;
+        }
       }
     }
 
-    const wordStatuses = refTokens.map((t, idx) => {
-      if (idx < refCursor) return { status: "ok", displayWord: t.word, cursor: false };
-      if (isFinal) return { status: "skipped", displayWord: t.word, cursor: false };
-      if (idx === refCursor) {
-        return { status: attemptFailed ? "wrong" : "pending", displayWord: t.word, cursor: true };
+    function scoreAgainst(hypChars, isFinal){
+      tryAdvance(hypChars);
+
+      let attemptFailed = false;
+      if (!isFinal && refCursor < refTokens.length) {
+        const word = refTokens[refCursor].word;
+        const attemptLen = hypChars.length - consumedHypLen;
+        if (attemptLen >= word.length) {
+          const tail = hypChars.slice(hypChars.length - word.length).join("");
+          let okCount = 0;
+          for (let i = 0; i < word.length; i++) {
+            if (tail[i] === word[i]) okCount++;
+          }
+          if (okCount / word.length < 0.6) attemptFailed = true;
+        }
       }
-      return { status: "pending", displayWord: t.word, cursor: false };
-    });
 
-    return { wordStatuses, attemptFailed, failedTail };
-  }
+      const wordStatuses = refTokens.map((t, idx) => {
+        if (idx < refCursor) return { status: "ok", displayWord: t.word, cursor: false };
+        if (isFinal) return { status: "skipped", displayWord: t.word, cursor: false };
+        if (idx === refCursor) {
+          return { status: attemptFailed ? "wrong" : "pending", displayWord: t.word, cursor: true };
+        }
+        return { status: "pending", displayWord: t.word, cursor: false };
+      });
 
-  function currentHypTokens(){
-    return normalizeHyp((finalTranscript + " " + interimTranscript).trim());
-  }
+      return { wordStatuses };
+    }
 
-  function currentHypChars(){
-    return toCharStream(finalTranscript + interimTranscript);
-  }
+    function currentHypTokens(){
+      return normalizeHyp((finalTranscript + " " + interimTranscript).trim());
+    }
+    function currentHypChars(){
+      return toCharStream(finalTranscript + interimTranscript);
+    }
 
-  function liveUpdate(){
-    const hyp = currentHypTokens();
-    wordLiveText.textContent = hyp.length ? hyp[hyp.length - 1] : " ";
-    const { wordStatuses } = scoreAgainst(currentHypChars(), false);
-    renderVerses(wordStatuses);
-  }
+    function liveUpdate(){
+      const hyp = currentHypTokens();
+      wordLiveText.textContent = hyp.length ? hyp[hyp.length - 1] : " ";
+      const { wordStatuses } = scoreAgainst(currentHypChars(), false);
+      renderVerses(verseTextEl, wordStatuses);
+    }
 
-  // ---------- Recognition wiring ----------
-  if (recognitionSupported) {
-    recognition.onresult = (e) => {
-      let interim = "";
-      let final = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const transcript = e.results[i][0].transcript;
-        if (e.results[i].isFinal) final += transcript + " ";
-        else interim += transcript + " ";
-      }
-      if (final) finalTranscript += final;
-      interimTranscript = interim;
-      liveUpdate();
-    };
+    if (recognitionSupported) {
+      recognition.onresult = (e) => {
+        let interim = "";
+        let final = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const transcript = e.results[i][0].transcript;
+          if (e.results[i].isFinal) final += transcript + " ";
+          else interim += transcript + " ";
+        }
+        if (final) finalTranscript += final;
+        interimTranscript = interim;
+        liveUpdate();
+      };
+      recognition.onerror = (e) => {
+        if (e.error === "no-speech" || e.error === "audio-capture") return;
+        statusText.textContent = "음성인식 오류: " + e.error;
+      };
+      recognition.onend = () => {
+        if (isRecording && !manualStop) {
+          try { recognition.start(); } catch (err) { /* already started */ }
+        }
+      };
+    }
 
-    recognition.onerror = (e) => {
-      if (e.error === "no-speech" || e.error === "audio-capture") return;
-      statusText.textContent = "음성인식 오류: " + e.error;
-    };
+    function startReading(){
+      if (!recognitionSupported || isRecording) return;
+      finalTranscript = "";
+      interimTranscript = "";
+      refCursor = 0;
+      consumedHypLen = 0;
+      manualStop = false;
+      isRecording = true;
 
-    recognition.onend = () => {
-      if (isRecording && !manualStop) {
-        // Chrome sometimes ends after a pause — auto-restart while recording
-        try { recognition.start(); } catch (err) { /* already started */ }
-      }
-    };
-  }
+      renderVerses(verseTextEl, null);
+      finalScoreEl.textContent = "00:00.0";
+      wordLiveText.textContent = " ";
 
-  // ---------- Controls ----------
-  function startReading(){
-    if (!recognitionSupported || isRecording) return;
-    finalTranscript = "";
-    interimTranscript = "";
-    refCursor = 0;
-    consumedHypLen = 0;
-    manualStop = false;
-    isRecording = true;
+      startTime = performance.now();
+      timerInterval = setInterval(tick, 100);
 
-    renderVerses(null);
-    finalScoreEl.textContent = "00:00.0";
-    wordLiveText.textContent = " ";
+      try { recognition.start(); } catch (err) { /* ignore double-start */ }
 
-    startTime = performance.now();
-    timerInterval = setInterval(tick, 100);
+      statusDot.classList.add("live");
+      statusText.textContent = "듣고 있습니다…";
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      if (playerNameEl) playerNameEl.disabled = true;
+    }
 
-    try { recognition.start(); } catch (err) { /* ignore double-start */ }
-
-    statusDot.classList.add("live");
-    statusText.textContent = "듣고 있습니다…";
-    startBtn.disabled = true;
-    stopBtn.disabled = false;
-  }
-
-  startBtn.addEventListener("click", startReading);
-  stopBtn.addEventListener("click", finishReading);
-
-  function finishReading(){
-    if (!isRecording) return;
-    manualStop = true;
-    isRecording = false;
-    clearInterval(timerInterval);
-    try { recognition.stop(); } catch (err) {}
-
-    statusDot.classList.remove("live");
-    statusText.textContent = "완료";
-    startBtn.disabled = false;
-    stopBtn.disabled = true;
-
-    const { wordStatuses } = scoreAgainst(currentHypChars(), true);
-    renderVerses(wordStatuses);
-
-    finalScoreEl.textContent = formatTime((performance.now() - startTime) / 1000);
-  }
-
-  resetBtn.addEventListener("click", () => {
-    if (isRecording) {
+    function finishReading(){
+      if (!isRecording) return;
       manualStop = true;
       isRecording = false;
+      clearInterval(timerInterval);
       try { recognition.stop(); } catch (err) {}
+
+      statusDot.classList.remove("live");
+      statusText.textContent = "완료";
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      if (playerNameEl) playerNameEl.disabled = false;
+
+      const { wordStatuses } = scoreAgainst(currentHypChars(), true);
+      renderVerses(verseTextEl, wordStatuses);
+
+      const finalTime = (performance.now() - startTime) / 1000;
+      finalScoreEl.textContent = formatTime(finalTime);
+
+      if (opts.onFinish) opts.onFinish(finalTime);
     }
-    clearInterval(timerInterval);
-    finalTranscript = "";
-    interimTranscript = "";
-    refCursor = 0;
-    consumedHypLen = 0;
-    renderVerses(null);
-    finalScoreEl.textContent = "00:00.0";
-    wordLiveText.textContent = " ";
-    statusDot.classList.remove("live");
-    statusText.textContent = "대기 중";
-    startBtn.disabled = false;
-    stopBtn.disabled = true;
-  });
 
-  // Spacebar toggles start/finish, unless focus is on a button (avoid double-trigger).
-  document.addEventListener("keydown", (e) => {
-    if (e.code !== "Space" || e.repeat) return;
-    if (document.activeElement && document.activeElement.tagName === "BUTTON") return;
-    e.preventDefault();
-    if (isRecording) finishReading();
-    else startReading();
-  });
+    startBtn.addEventListener("click", startReading);
+    stopBtn.addEventListener("click", finishReading);
+    resetBtn.addEventListener("click", () => {
+      if (isRecording) {
+        manualStop = true;
+        isRecording = false;
+        try { recognition.stop(); } catch (err) {}
+      }
+      clearInterval(timerInterval);
+      finalTranscript = "";
+      interimTranscript = "";
+      refCursor = 0;
+      consumedHypLen = 0;
+      renderVerses(verseTextEl, null);
+      finalScoreEl.textContent = "00:00.0";
+      wordLiveText.textContent = " ";
+      statusDot.classList.remove("live");
+      statusText.textContent = "대기 중";
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      if (playerNameEl) playerNameEl.disabled = false;
+    });
 
-  function escapeHtml(str){
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
+    // Spacebar toggles start/finish for whichever tab is active.
+    document.addEventListener("keydown", (e) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const panel = document.querySelector(`.tab-panel[data-panel="${opts.tabName}"]`);
+      if (!panel || !panel.classList.contains("active")) return;
+      if (document.activeElement && (document.activeElement.tagName === "BUTTON" || document.activeElement.tagName === "INPUT")) return;
+      e.preventDefault();
+      if (isRecording) finishReading();
+      else startReading();
+    });
   }
+
+  // ---------- Instance 1: Relay ----------
+  createChallenge({
+    verseText: "relay_verseText",
+    startBtn: "relay_startBtn",
+    stopBtn: "relay_stopBtn",
+    resetBtn: "relay_resetBtn",
+    statusDot: "relay_statusDot",
+    statusText: "relay_statusText",
+    wordLiveText: "relay_wordLiveText",
+    finalScore: "relay_finalScore"
+  }, { tabName: "relay" });
+
+  // ---------- Instance 2: Ranked (with leaderboard) ----------
+  const RANKED_LB_KEY = "scriptureChallengeRankedLeaderboard";
+  const RANKED_LB_SIZE = 10;
+  const rankedLeaderboardEl = document.getElementById("ranked_leaderboard");
+  const rankedClearLbBtn = document.getElementById("ranked_clearLbBtn");
+  const rankedPlayerNameEl = document.getElementById("ranked_playerName");
+
+  function loadRankedLb(){
+    try {
+      const raw = localStorage.getItem(RANKED_LB_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (err) { return []; }
+  }
+  function saveRankedLb(list){
+    try { localStorage.setItem(RANKED_LB_KEY, JSON.stringify(list)); } catch (err) {}
+  }
+  function addToRankedLb(name, time){
+    const list = loadRankedLb();
+    list.push({ name, time, ts: Date.now() });
+    list.sort((a, b) => a.time - b.time);
+    saveRankedLb(list.slice(0, RANKED_LB_SIZE));
+    renderRankedLb();
+  }
+  function renderRankedLb(){
+    const list = loadRankedLb().slice(0, RANKED_LB_SIZE);
+    const medals = ["🥇", "🥈", "🥉"];
+    const rows = [];
+    for (let i = 0; i < RANKED_LB_SIZE; i++) {
+      const r = list[i];
+      const rank = medals[i] || String(i + 1);
+      if (r) {
+        rows.push(`
+          <div class="lb-row" data-ts="${r.ts}">
+            <span class="lb-rank">${rank}</span>
+            <span class="lb-name">${escapeHtml(r.name)}</span>
+            <span class="lb-time">${formatTime(r.time)}</span>
+            <button class="lb-delete" data-ts="${r.ts}" title="이 기록 삭제" aria-label="이 기록 삭제">&times;</button>
+          </div>
+        `);
+      } else {
+        rows.push(`
+          <div class="lb-row lb-row-empty">
+            <span class="lb-rank">${rank}</span>
+            <span class="lb-name">&mdash;</span>
+            <span class="lb-time">&mdash;</span>
+          </div>
+        `);
+      }
+    }
+    rankedLeaderboardEl.innerHTML = rows.join("");
+  }
+  rankedClearLbBtn.addEventListener("click", () => {
+    if (confirm("순위 기록을 모두 초기화할까요?")) {
+      saveRankedLb([]);
+      renderRankedLb();
+    }
+  });
+  rankedLeaderboardEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".lb-delete");
+    if (!btn) return;
+    const ts = Number(btn.dataset.ts);
+    saveRankedLb(loadRankedLb().filter(r => r.ts !== ts));
+    renderRankedLb();
+  });
+  renderRankedLb();
+
+  createChallenge({
+    verseText: "ranked_verseText",
+    startBtn: "ranked_startBtn",
+    stopBtn: "ranked_stopBtn",
+    resetBtn: "ranked_resetBtn",
+    statusDot: "ranked_statusDot",
+    statusText: "ranked_statusText",
+    wordLiveText: "ranked_wordLiveText",
+    finalScore: "ranked_finalScore",
+    playerName: "ranked_playerName"
+  }, {
+    tabName: "ranked",
+    onFinish: (finalTime) => {
+      const name = rankedPlayerNameEl.value.trim() || "이름 없음";
+      addToRankedLb(name, finalTime);
+    }
+  });
+
+  // ---------- Instance 3: Final Ledger (manual entry table, no mic) ----------
+  (function(){
+    const $ = (id) => document.getElementById(id);
+    const teamInput = $("ledger_teamInput");
+    const minInput = $("ledger_minInput");
+    const secInput = $("ledger_secInput");
+    const phone1Input = $("ledger_phone1Input");
+    const phone2Input = $("ledger_phone2Input");
+    const phone3Input = $("ledger_phone3Input");
+    const addBtn = $("ledger_addBtn");
+    const clearBtn = $("ledger_clearBtn");
+    const tableBody = $("ledger_tableBody");
+
+    const KEY = "relayFinalLeaderboard";
+    const SIZE = 15;
+
+    function parseTime(str){
+      str = (str || "").trim();
+      if (!str) return Infinity;
+      if (str.includes(":")) {
+        const parts = str.split(":").map(s => s.trim());
+        if (parts.length !== 2) return Infinity;
+        const m = parseFloat(parts[0]);
+        const s = parseFloat(parts[1]);
+        if (isNaN(m) || isNaN(s)) return Infinity;
+        return m * 60 + s;
+      }
+      const n = parseFloat(str);
+      return isNaN(n) ? Infinity : n;
+    }
+
+    function load(){
+      try {
+        const raw = localStorage.getItem(KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (err) { return []; }
+    }
+    function save(list){
+      try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (err) {}
+    }
+
+    function render(){
+      const list = load()
+        .slice()
+        .sort((a, b) => parseTime(a.time) - parseTime(b.time))
+        .slice(0, SIZE);
+
+      const rows = [];
+      for (let i = 0; i < SIZE; i++) {
+        const r = list[i];
+        if (r) {
+          rows.push(`
+            <tr class="${i === 0 ? 'rank-1' : ''}">
+              <td class="ledger-col-rank">${i + 1}</td>
+              <td>${escapeHtml(r.team || "이름 없음")}</td>
+              <td class="ledger-col-time">${escapeHtml(r.time || "")}</td>
+              <td>${escapeHtml(r.phone || "")}</td>
+              <td class="ledger-col-del"><button class="ledger-row-del-btn" data-ts="${r.ts}" title="삭제" aria-label="삭제">&times;</button></td>
+            </tr>
+          `);
+        } else {
+          rows.push(`
+            <tr class="row-empty">
+              <td class="ledger-col-rank">${i + 1}</td>
+              <td></td>
+              <td class="ledger-col-time"></td>
+              <td></td>
+              <td class="ledger-col-del"></td>
+            </tr>
+          `);
+        }
+      }
+      tableBody.innerHTML = rows.join("");
+    }
+
+    addBtn.addEventListener("click", () => {
+      const team = teamInput.value.trim();
+      const min = minInput.value.trim();
+      const sec = secInput.value.trim();
+      const p1 = phone1Input.value.trim();
+      const p2 = phone2Input.value.trim();
+      const p3 = phone3Input.value.trim();
+      const phone = (p1 || p2 || p3) ? `${p1}-${p2}-${p3}` : "";
+      const time = (min || sec) ? `${min || 0}:${String(sec || 0).padStart(2, "0")}` : "";
+      if (!team && !time && !phone) return;
+
+      const list = load();
+      list.push({ team, time, phone, ts: Date.now() });
+      save(list);
+
+      teamInput.value = "";
+      minInput.value = "";
+      secInput.value = "";
+      phone1Input.value = "";
+      phone2Input.value = "";
+      phone3Input.value = "";
+      teamInput.focus();
+      render();
+    });
+
+    [teamInput, minInput, secInput, phone1Input, phone2Input, phone3Input].forEach(el => {
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addBtn.click();
+      });
+    });
+
+    tableBody.addEventListener("click", (e) => {
+      const btn = e.target.closest(".ledger-row-del-btn");
+      if (!btn) return;
+      const ts = Number(btn.dataset.ts);
+      save(load().filter(r => r.ts !== ts));
+      render();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      if (confirm("모든 기록을 초기화할까요?")) {
+        save([]);
+        render();
+      }
+    });
+
+    render();
+  })();
 })();
 </script>
 </body>
