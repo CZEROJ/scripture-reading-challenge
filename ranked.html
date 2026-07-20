@@ -182,6 +182,12 @@
     color: var(--text-muted);
     margin: 0 0 14px;
   }
+  .panel-title-row{
+    display:flex; align-items:center; justify-content:space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .panel-title-row .panel-title{ margin: 0; }
 
   /* controls */
   .controls{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
@@ -193,9 +199,9 @@
     border-radius: 9px;
     font-size: 14px;
     font-family: inherit;
-    flex: 1 1 160px;
-    min-width: 140px;
-    max-width: 220px;
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: 280px;
   }
   input[type=text]::placeholder{ color: var(--text-muted); }
   input[type=text]:focus-visible, button:focus-visible{
@@ -322,6 +328,17 @@
   .lb-empty{ color: var(--text-muted); font-size: 13px; padding: 6px 4px; }
   .lb-row-empty{ opacity: 0.35; }
   .lb-row-empty .lb-name, .lb-row-empty .lb-time{ font-weight: 400; }
+  .lb-delete{
+    flex: 0 0 auto;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .lb-delete:hover{ color: var(--flame); background: rgba(255,122,82,0.14); }
 
   .unsupported{
     background: rgba(255,122,82,0.12);
@@ -392,11 +409,11 @@
       </div>
 
       <div class="panel">
-        <p class="panel-title">말씀 용사 TOP 10</p>
-        <div id="leaderboard"><div class="lb-empty">아직 기록이 없습니다.</div></div>
-        <div style="margin-top:12px;">
-          <button class="btn-ghost" id="clearLbBtn" style="font-size:12px; padding:7px 12px;">순위 초기화</button>
+        <div class="panel-title-row">
+          <p class="panel-title">말씀 용사 TOP 10</p>
+          <button class="btn-ghost" id="clearLbBtn" style="font-size:12px; padding:6px 12px;">순위 초기화</button>
         </div>
+        <div id="leaderboard"><div class="lb-empty">아직 기록이 없습니다.</div></div>
       </div>
     </div>
   </div>
@@ -719,10 +736,11 @@
       const rank = medals[i] || String(i + 1);
       if (r) {
         rows.push(`
-          <div class="lb-row">
+          <div class="lb-row" data-ts="${r.ts}">
             <span class="lb-rank">${rank}</span>
             <span class="lb-name">${escapeHtml(r.name)}</span>
             <span class="lb-time">${formatTime(r.time)}</span>
+            <button class="lb-delete" data-ts="${r.ts}" title="이 기록 삭제" aria-label="이 기록 삭제">&times;</button>
           </div>
         `);
       } else {
@@ -743,6 +761,15 @@
       saveLeaderboard([]);
       renderLeaderboard();
     }
+  });
+
+  leaderboardEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".lb-delete");
+    if (!btn) return;
+    const ts = Number(btn.dataset.ts);
+    const list = loadLeaderboard().filter(r => r.ts !== ts);
+    saveLeaderboard(list);
+    renderLeaderboard();
   });
 
   renderLeaderboard();
