@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>말씀 용사 챌린지 · 순위전</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #2c0d08;
+    --bg-panel: #3d130c;
+    --bg-panel-2: #4a1810;
+    --line: #5c2116;
+    --gold: #e8a93b;
+    --gold-dim: #a97f3a;
+    --flame: #ff7a52;
+    --ok: #4fa97e;
+    --text: #f4f1e6;
+    --text-muted: #c19a90;
+    --radius: 14px;
+    --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 24px rgba(6,2,1,0.35);
+    --fire: linear-gradient(90deg, #ffe066 0%, #ffb347 35%, #ff7a3c 65%, #ff3d3d 100%);
+    --fire-glow: 0 0 24px rgba(255,140,50,0.35);
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0;
+    background:
+      radial-gradient(900px 500px at 20% -8%, rgba(255,179,71,0.25) 0%, rgba(255,179,71,0) 60%),
+      radial-gradient(1200px 800px at 15% -10%, #6e2013 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family:'Noto Sans KR', system-ui, sans-serif;
+    min-height:100vh;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+
+  .wrap{
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 30px 24px 56px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* decorative glowing cross, top-right */
+  .cross-glow{
+    position: fixed;
+    top: 40px;
+    right: -160px;
+    width: 560px;
+    height: 560px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+  .cross-glow::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(255,179,71,0.35) 0%, rgba(255,179,71,0) 65%);
+    filter: blur(10px);
+  }
+  .cross-bars{
+    position: absolute;
+    inset: 0;
+    transform: rotate(15deg);
+  }
+  .cross-bars::before,
+  .cross-bars::after{
+    content: "";
+    position: absolute;
+    background: var(--fire);
+    filter: blur(22px);
+    border-radius: 30px;
+    box-shadow: var(--fire-glow);
+  }
+  .cross-bars::before{
+    left: 50%; top: 20px;
+    width: 84px; height: 620px;
+    transform: translateX(-50%);
+  }
+  .cross-bars::after{
+    top: 130px; left: 70px;
+    width: 320px; height: 84px;
+  }
+
+  header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .side-note{
+    flex: 0 1 330px;
+    background: var(--bg-panel);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px 18px;
+  }
+  .side-note-org{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 4px;
+  }
+  .side-note-ref{
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+  .side-note-verse{
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    margin: 0;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px; letter-spacing: 0.14em;
+    color: var(--text-muted); text-transform: uppercase;
+    margin: 0 0 8px;
+  }
+  h1{
+    font-family:'Black Han Sans', sans-serif;
+    font-weight: 400;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: 0.02em;
+    margin: 0;
+    color: var(--text);
+  }
+  h1 span{
+    background-image: var(--fire);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255,140,50,0.4));
+  }
+  .subtitle{ color: var(--text-muted); font-size: 14px; margin-top: 6px; }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 18px;
+  }
+  .layout > div{ display:flex; flex-direction:column; }
+  @media (max-width: 880px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+
+  /* toolbar (player name + controls) */
+  .toolbar{
+    display:flex; align-items:center; gap: 22px; flex-wrap: wrap;
+  }
+  .toolbar .status-row{
+    margin: 0; flex: 0 0 auto;
+    padding-left: 22px;
+    border-left: 1px solid var(--line);
+  }
+  .toolbar .word-live{
+    flex-basis: 100%;
+    margin-top: 8px;
+  }
+
+  .panel{
+    background: var(--bg-panel);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .panel + .panel{ margin-top: 16px; }
+
+  .panel-title{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 14px;
+  }
+
+  /* controls */
+  .controls{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input[type=text]{
+    background: var(--bg-panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 11px 14px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-family: inherit;
+    flex: 1 1 160px;
+    min-width: 140px;
+    max-width: 220px;
+  }
+  input[type=text]::placeholder{ color: var(--text-muted); }
+  input[type=text]:focus-visible, button:focus-visible{
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  button{
+    font-family:'Noto Sans KR', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 11px 19px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .08s ease, background .15s ease, opacity .15s ease;
+  }
+  button:active{ transform: scale(0.97); }
+  button:disabled{ opacity: 0.35; cursor: not-allowed; }
+  .btn-start{ background: var(--fire); color: #2a1000; box-shadow: var(--fire-glow); }
+  .btn-start:hover:not(:disabled){ filter: brightness(1.08); }
+  .btn-stop{ background: rgba(255,122,82,0.14); color: #f2a087; border-color: rgba(255,122,82,0.65); }
+  .btn-stop:hover:not(:disabled){ background: rgba(255,122,82,0.24); }
+  .btn-ghost{ background: transparent; color: var(--text-muted); border-color: var(--line); }
+  .btn-ghost:hover:not(:disabled){ color: var(--text); border-color: var(--gold-dim); }
+
+  .status-row{
+    display:flex; align-items:center; gap:9px;
+    font-size: 13px; color: var(--text-muted);
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; background: var(--line); }
+  .dot.live{ background: var(--fire); box-shadow: 0 0 0 0 rgba(255,122,82,.6); animation: pulse 1.4s infinite; }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 0 rgba(255,122,82,.55); }
+    70%{ box-shadow: 0 0 0 10px rgba(255,122,82,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(255,122,82,0); }
+  }
+
+  .word-live{
+    background: var(--bg-panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .word-live span{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 28px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  /* verse text */
+  .verse-ref{
+    font-family:'JetBrains Mono', monospace;
+    color: var(--gold);
+    font-size: 13px;
+    letter-spacing: .06em;
+    margin: 18px 0 8px;
+  }
+  .verse-text{
+    line-height: 2.2;
+    font-size: 21px;
+  }
+  .verse-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--text-muted);
+    vertical-align: super;
+    margin-right: 4px;
+  }
+  .w{
+    padding: 1px 3px;
+    border-radius: 5px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .w.pending{ color: var(--text-muted); }
+  .w.ok{ color: var(--ok); text-shadow: 0 0 10px rgba(79,169,126,0.35); }
+  .w.wrong{ color: var(--flame); text-decoration: underline wavy var(--flame); text-underline-offset: 3px; }
+  .w.skipped{ color: var(--flame); opacity: .55; text-decoration: line-through; }
+  .w.cursor{
+    background: linear-gradient(90deg, rgba(255,224,102,0.22), rgba(255,61,61,0.22));
+    box-shadow: 0 0 10px rgba(255,140,50,0.3);
+    border-radius: 5px;
+  }
+
+  /* stats */
+  .stat-row{ display:flex; gap: 24px; }
+  .stat{ flex: 1; min-width: 0; text-align: center; }
+  .timer{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 40px;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    white-space: nowrap;
+    background-image: var(--fire);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .timer-label{ font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+  /* leaderboard */
+  #leaderboard{ display:flex; flex-direction:column; }
+  .lb-row{
+    display:flex; align-items:center; gap: 10px;
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .lb-row:last-child{ border-bottom: none; }
+  .lb-rank{
+    font-family:'JetBrains Mono', monospace;
+    width: 26px; color: var(--text-muted); font-size: 13px;
+  }
+  .lb-row:nth-child(1) .lb-rank, .lb-row:nth-child(1) .lb-name{ color: var(--gold); }
+  .lb-name{ flex:1; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb-time{ font-family:'JetBrains Mono', monospace; color: var(--text-muted); }
+  .lb-empty{ color: var(--text-muted); font-size: 13px; padding: 6px 4px; }
+  .lb-row-empty{ opacity: 0.35; }
+  .lb-row-empty .lb-name, .lb-row-empty .lb-time{ font-weight: 400; }
+
+  .unsupported{
+    background: rgba(255,122,82,0.12);
+    border: 1px solid var(--flame);
+    color: #f6c9bd;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 18px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="cross-glow" aria-hidden="true"><div class="cross-bars"></div></div>
+<div class="wrap">
+
+  <header>
+    <div class="header-titles">
+      <p class="eyebrow">말씀 통독 챌린지 · 누가복음 24:44–49</p>
+      <h1>말씀 <span>용사</span> 챌린지 · 순위전</h1>
+      <p class="subtitle">마이크로 말씀을 읽으세요. 맞게 읽어야 다음 단어로 넘어가고, 완주 시간으로 순위가 갈립니다.</p>
+    </div>
+    <div class="side-note">
+      <p class="side-note-org">에즈라 공동체</p>
+      <p class="side-note-ref">히브리서 4장 12절</p>
+      <p class="side-note-verse">하나님의 말씀은 살아 있고 활력이 있어 좌우에 날선 어떤 검보다도 예리하여 혼과 영과 및 관절과 골수를 찔러 쪼개기까지 하며 또 마음의 생각과 뜻을 판단하나니</p>
+    </div>
+  </header>
+
+  <div id="unsupported" class="unsupported">
+    이 브라우저는 음성인식(Web Speech API)을 지원하지 않습니다. 데스크톱/안드로이드 <strong>Chrome</strong> 브라우저 사용을 권장합니다.
+  </div>
+
+  <div class="layout">
+    <!-- LEFT: player info + verse -->
+    <div>
+      <div class="panel toolbar">
+        <div class="controls">
+          <input type="text" id="playerName" placeholder="이름 (예: 홍길동)" maxlength="20" />
+          <button class="btn-start" id="startBtn">시작</button>
+          <button class="btn-stop" id="stopBtn" disabled>완료</button>
+          <button class="btn-ghost" id="resetBtn">초기화</button>
+        </div>
+        <div class="status-row">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">대기 중</span>
+        </div>
+        <div class="word-live" id="wordLive"><span id="wordLiveText">&nbsp;</span></div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">본문 &middot; 누가복음 24:44&ndash;49</p>
+        <div class="verse-text" id="verseText"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: timer + leaderboard -->
+    <div>
+      <div class="panel">
+        <p class="panel-title">기록</p>
+        <div class="stat-row">
+          <div class="stat">
+            <div class="timer" id="finalScore">00:00.0</div>
+            <div class="timer-label">경과 시간</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">말씀 용사 TOP 10</p>
+        <div id="leaderboard"><div class="lb-empty">아직 기록이 없습니다.</div></div>
+        <div style="margin-top:12px;">
+          <button class="btn-ghost" id="clearLbBtn" style="font-size:12px; padding:7px 12px;">순위 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Reference text ----------
+  const VERSES = [
+    { num: 44, text: "또 이르시되 내가 너희와 함께 있을 때에 너희에게 말한 바 곧 모세의 율법과 선지자의 글과 시편에 나를 가리켜 기록된 모든 것이 이루어져야 하리라 한 말이 이것이라 하시고" },
+    { num: 45, text: "이에 그들의 마음을 열어 성경을 깨닫게 하시고" },
+    { num: 46, text: "또 이르시되 이같이 그리스도가 고난을 받고 제삼일에 죽은 자 가운데서 살아날 것과" },
+    { num: 47, text: "또 그의 이름으로 죄 사함을 받게 하는 회개가 예루살렘에서 시작하여 모든 족속에게 전파될 것이 기록되었으니" },
+    { num: 48, text: "너희는 이 모든 일의 증인이라" },
+    { num: 49, text: "볼지어다 내가 내 아버지께서 약속하신 것을 너희에게 보내리니 너희는 위로부터 능력으로 입혀질 때까지 이 성에 머물라 하시니라" }
+  ];
+
+  // flatten to ref token list: {word, verseIdx, wordIdxInVerse}
+  const refTokens = [];
+  VERSES.forEach((v, vi) => {
+    v.text.split(/\s+/).filter(Boolean).forEach(w => {
+      refTokens.push({ word: w, verseIdx: vi });
+    });
+  });
+
+  // ---------- DOM refs ----------
+  const $ = (id) => document.getElementById(id);
+  const verseTextEl = $("verseText");
+  const playerNameEl = $("playerName");
+  const startBtn = $("startBtn");
+  const stopBtn = $("stopBtn");
+  const resetBtn = $("resetBtn");
+  const clearLbBtn = $("clearLbBtn");
+  const statusDot = $("statusDot");
+  const statusText = $("statusText");
+  const wordLiveText = $("wordLiveText");
+  const finalScoreEl = $("finalScore");
+  const leaderboardEl = $("leaderboard");
+  const unsupportedEl = $("unsupported");
+
+  // ---------- Render verse skeleton ----------
+  function renderVerses(wordStatuses){
+    let html = "";
+    let flatIdx = 0;
+    VERSES.forEach((v, vi) => {
+      html += `<span class="verse-ref-inline"><span class="verse-num">${v.num}</span></span>`;
+      v.text.split(/\s+/).filter(Boolean).forEach(w => {
+        const st = wordStatuses ? wordStatuses[flatIdx] : { status: "pending", cursor:false, displayWord: w };
+        const shown = st.displayWord != null ? st.displayWord : w;
+        html += `<span class="w ${st.status}${st.cursor ? ' cursor' : ''}">${escapeHtml(shown)}</span> `;
+        flatIdx++;
+      });
+      html += " ";
+    });
+    verseTextEl.innerHTML = html;
+  }
+  renderVerses(null);
+
+  // ---------- Speech recognition setup ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let recognitionSupported = !!SR;
+  if (!recognitionSupported) {
+    unsupportedEl.style.display = "block";
+    startBtn.disabled = true;
+  } else {
+    recognition = new SR();
+    recognition.lang = "ko-KR";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+  }
+
+  // ---------- State ----------
+  let isRecording = false;
+  let manualStop = false;
+  let finalTranscript = "";
+  let interimTranscript = "";
+
+  // Checkpoint progress: refCursor is the ref word currently being attempted.
+  // It only advances when the tail of what's been spoken since the last
+  // advance matches that word — misreads just get retried, never shifting
+  // anything downstream.
+  let refCursor = 0;
+  let consumedHypLen = 0;
+
+  // ---------- Timer ----------
+  let startTime = 0;
+  let timerInterval = null;
+  function formatTime(sec){
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return String(m).padStart(2, "0") + ":" + s.toFixed(1).padStart(4, "0");
+  }
+  function tick(){
+    finalScoreEl.textContent = formatTime((performance.now() - startTime) / 1000);
+  }
+
+  // ---------- Text utils ----------
+  function normalizeHyp(str){
+    return str
+      .replace(/[.,!?~"'“”‘’()·…]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  // Character stream for scoring: strip spaces/punctuation entirely so word
+  // breaks (which the recognizer places inconsistently for Korean) can't
+  // throw off the comparison.
+  function toCharStream(str){
+    return str.replace(/[.,!?~"'“”‘’()·…\s]/g, "").split("");
+  }
+
+  // ---------- Scoring ----------
+  // Try to advance the cursor: keep checking whether the most recently
+  // spoken characters match the current target word. Only a match advances;
+  // anything else is treated as an in-progress attempt and retried on the
+  // next update.
+  function tryAdvance(hypChars){
+    while (refCursor < refTokens.length) {
+      const word = refTokens[refCursor].word;
+      const attemptLen = hypChars.length - consumedHypLen;
+      if (attemptLen < word.length) break;
+
+      const tail = hypChars.slice(hypChars.length - word.length);
+      let okCount = 0;
+      for (let i = 0; i < word.length; i++) {
+        if (tail[i] === word[i]) okCount++;
+      }
+      if (okCount / word.length >= 0.6) {
+        refCursor++;
+        consumedHypLen = hypChars.length;
+      } else {
+        break;
+      }
+    }
+  }
+
+  function scoreAgainst(hypChars, isFinal){
+    tryAdvance(hypChars);
+
+    let attemptFailed = false;
+    if (!isFinal && refCursor < refTokens.length) {
+      const word = refTokens[refCursor].word;
+      const attemptLen = hypChars.length - consumedHypLen;
+      if (attemptLen >= word.length) {
+        const tail = hypChars.slice(hypChars.length - word.length).join("");
+        let okCount = 0;
+        for (let i = 0; i < word.length; i++) {
+          if (tail[i] === word[i]) okCount++;
+        }
+        if (okCount / word.length < 0.6) attemptFailed = true;
+      }
+    }
+
+    const wordStatuses = refTokens.map((t, idx) => {
+      if (idx < refCursor) return { status: "ok", displayWord: t.word, cursor: false };
+      if (isFinal) return { status: "skipped", displayWord: t.word, cursor: false };
+      if (idx === refCursor) {
+        return { status: attemptFailed ? "wrong" : "pending", displayWord: t.word, cursor: true };
+      }
+      return { status: "pending", displayWord: t.word, cursor: false };
+    });
+
+    return { wordStatuses };
+  }
+
+  function currentHypTokens(){
+    return normalizeHyp((finalTranscript + " " + interimTranscript).trim());
+  }
+
+  function currentHypChars(){
+    return toCharStream(finalTranscript + interimTranscript);
+  }
+
+  function liveUpdate(){
+    const hyp = currentHypTokens();
+    wordLiveText.textContent = hyp.length ? hyp[hyp.length - 1] : " ";
+    const { wordStatuses } = scoreAgainst(currentHypChars(), false);
+    renderVerses(wordStatuses);
+  }
+
+  // ---------- Recognition wiring ----------
+  if (recognitionSupported) {
+    recognition.onresult = (e) => {
+      let interim = "";
+      let final = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const transcript = e.results[i][0].transcript;
+        if (e.results[i].isFinal) final += transcript + " ";
+        else interim += transcript + " ";
+      }
+      if (final) finalTranscript += final;
+      interimTranscript = interim;
+      liveUpdate();
+    };
+
+    recognition.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "audio-capture") return;
+      statusText.textContent = "음성인식 오류: " + e.error;
+    };
+
+    recognition.onend = () => {
+      if (isRecording && !manualStop) {
+        // Chrome sometimes ends after a pause — auto-restart while recording
+        try { recognition.start(); } catch (err) { /* already started */ }
+      }
+    };
+  }
+
+  // ---------- Controls ----------
+  function startReading(){
+    if (!recognitionSupported || isRecording) return;
+    finalTranscript = "";
+    interimTranscript = "";
+    refCursor = 0;
+    consumedHypLen = 0;
+    manualStop = false;
+    isRecording = true;
+
+    renderVerses(null);
+    finalScoreEl.textContent = "00:00.0";
+    wordLiveText.textContent = " ";
+
+    startTime = performance.now();
+    timerInterval = setInterval(tick, 100);
+
+    try { recognition.start(); } catch (err) { /* ignore double-start */ }
+
+    statusDot.classList.add("live");
+    statusText.textContent = "듣고 있습니다…";
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    playerNameEl.disabled = true;
+  }
+
+  startBtn.addEventListener("click", startReading);
+  stopBtn.addEventListener("click", finishReading);
+
+  function finishReading(){
+    if (!isRecording) return;
+    manualStop = true;
+    isRecording = false;
+    clearInterval(timerInterval);
+    try { recognition.stop(); } catch (err) {}
+
+    statusDot.classList.remove("live");
+    statusText.textContent = "완료";
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    playerNameEl.disabled = false;
+
+    const { wordStatuses } = scoreAgainst(currentHypChars(), true);
+    renderVerses(wordStatuses);
+
+    const finalTime = (performance.now() - startTime) / 1000;
+    finalScoreEl.textContent = formatTime(finalTime);
+
+    const name = playerNameEl.value.trim() || "이름 없음";
+    addToLeaderboard(name, finalTime);
+  }
+
+  resetBtn.addEventListener("click", () => {
+    if (isRecording) {
+      manualStop = true;
+      isRecording = false;
+      try { recognition.stop(); } catch (err) {}
+    }
+    clearInterval(timerInterval);
+    finalTranscript = "";
+    interimTranscript = "";
+    refCursor = 0;
+    consumedHypLen = 0;
+    renderVerses(null);
+    finalScoreEl.textContent = "00:00.0";
+    wordLiveText.textContent = " ";
+    statusDot.classList.remove("live");
+    statusText.textContent = "대기 중";
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    playerNameEl.disabled = false;
+  });
+
+  // Spacebar toggles start/finish, unless focus is on a button (avoid double-trigger).
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat) return;
+    if (document.activeElement && (document.activeElement.tagName === "BUTTON" || document.activeElement.tagName === "INPUT")) return;
+    e.preventDefault();
+    if (isRecording) finishReading();
+    else startReading();
+  });
+
+  // ---------- Leaderboard ----------
+  const LB_KEY = "scriptureChallengeRankedLeaderboard";
+  const LB_SIZE = 10;
+
+  function loadLeaderboard(){
+    try {
+      const raw = localStorage.getItem(LB_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (err) { return []; }
+  }
+  function saveLeaderboard(list){
+    try { localStorage.setItem(LB_KEY, JSON.stringify(list)); } catch (err) {}
+  }
+  function addToLeaderboard(name, time){
+    const list = loadLeaderboard();
+    list.push({ name, time, ts: Date.now() });
+    list.sort((a, b) => a.time - b.time);
+    saveLeaderboard(list.slice(0, LB_SIZE));
+    renderLeaderboard();
+  }
+  function renderLeaderboard(){
+    const list = loadLeaderboard().slice(0, LB_SIZE);
+    const medals = ["🥇", "🥈", "🥉"];
+    const rows = [];
+    for (let i = 0; i < LB_SIZE; i++) {
+      const r = list[i];
+      const rank = medals[i] || String(i + 1);
+      if (r) {
+        rows.push(`
+          <div class="lb-row">
+            <span class="lb-rank">${rank}</span>
+            <span class="lb-name">${escapeHtml(r.name)}</span>
+            <span class="lb-time">${formatTime(r.time)}</span>
+          </div>
+        `);
+      } else {
+        rows.push(`
+          <div class="lb-row lb-row-empty">
+            <span class="lb-rank">${rank}</span>
+            <span class="lb-name">&mdash;</span>
+            <span class="lb-time">&mdash;</span>
+          </div>
+        `);
+      }
+    }
+    leaderboardEl.innerHTML = rows.join("");
+  }
+
+  clearLbBtn.addEventListener("click", () => {
+    if (confirm("순위 기록을 모두 초기화할까요?")) {
+      saveLeaderboard([]);
+      renderLeaderboard();
+    }
+  });
+
+  renderLeaderboard();
+
+  function escapeHtml(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+})();
+</script>
+</body>
+</html>
