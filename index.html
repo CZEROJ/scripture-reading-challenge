@@ -333,7 +333,8 @@
     box-shadow: 0 0 10px rgba(255,140,50,0.3);
     border-radius: 5px;
   }
-  #panel-relay .verse-text{ line-height: 2.35; font-size: 28px; }
+  #panel-relay .verse-text,
+  #panel-kids .verse-text{ line-height: 2.35; font-size: 28px; }
   #panel-ranked .verse-text{ line-height: 2.2; font-size: 21px; }
 
   /* stats */
@@ -513,6 +514,7 @@
         <h1>말씀 <span>용사</span></h1>
         <div class="tab-bar">
           <button class="tab-btn active" data-tab="relay">릴레이 챌린지</button>
+          <button class="tab-btn" data-tab="kids">어린이 챌린지</button>
           <button class="tab-btn" data-tab="ranked">개인 순위전</button>
           <button class="tab-btn" data-tab="ledger">최종 기록판</button>
         </div>
@@ -563,7 +565,40 @@
     </div>
   </div>
 
-  <!-- ================= TAB 2: RANKED (INDIVIDUAL) ================= -->
+  <!-- ================= TAB 2: KIDS (EASY TEXT) ================= -->
+  <div class="tab-panel" id="panel-kids" data-panel="kids">
+    <div class="top-row">
+      <div class="panel toolbar">
+        <div class="controls">
+          <button class="btn-start" id="kids_startBtn">시작</button>
+          <button class="btn-stop" id="kids_stopBtn" disabled>완료</button>
+          <button class="btn-ghost" id="kids_resetBtn">초기화</button>
+        </div>
+        <div class="status-row">
+          <span class="dot" id="kids_statusDot"></span>
+          <span id="kids_statusText">대기 중</span>
+        </div>
+        <div class="word-live" id="kids_wordLive"><span id="kids_wordLiveText">&nbsp;</span></div>
+      </div>
+
+      <div class="panel record-box">
+        <p class="panel-title">기록</p>
+        <div class="stat-row">
+          <div class="stat">
+            <div class="timer" id="kids_finalScore">00:00.0</div>
+            <div class="timer-label">경과 시간</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title">본문 &middot; 누가복음 24:45&ndash;47 (쉬운말)</p>
+      <div class="verse-text" id="kids_verseText"></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 3: RANKED (INDIVIDUAL) ================= -->
   <div class="tab-panel" id="panel-ranked" data-panel="ranked">
     <div class="layout">
       <div>
@@ -609,7 +644,7 @@
     </div>
   </div>
 
-  <!-- ================= TAB 3: FINAL LEDGER ================= -->
+  <!-- ================= TAB 4: FINAL LEDGER ================= -->
   <div class="tab-panel" id="panel-ledger" data-panel="ledger">
     <div class="ledger-scope">
       <div class="ledger-title-row">
@@ -697,12 +732,24 @@
     { num: 48, text: "너희는 이 모든 일의 증인이라" },
     { num: 49, text: "볼지어다 내가 내 아버지께서 약속하신 것을 너희에게 보내리니 너희는 위로부터 능력으로 입혀질 때까지 이 성에 머물라 하시니라" }
   ];
-  const refTokens = [];
-  VERSES.forEach((v, vi) => {
-    v.text.split(/\s+/).filter(Boolean).forEach(w => {
-      refTokens.push({ word: w, verseIdx: vi });
+
+  // ---------- 어린이 전용 본문 (쉬운말, 45–47절) ----------
+  const KIDS_VERSES = [
+    { num: 45, text: "그들의 마음을 열어 성경을 깨닫게 하시고" },
+    { num: 46, text: "이렇게 말씀하셨다. “성경에는 그리스도가 고난을 받고 죽었다가 3일 만에 다시 살아날 것과" },
+    { num: 47, text: "또 회개하면 죄를 용서받는다는 이 기쁜 소식이 예루살렘에서 시작하여 모든 민족에게 그리스도의 이름으로 전파될 것이 기록되어 있다." }
+  ];
+
+  // 화면에는 원문 그대로 보여주되, 채점용 글자는 구두점을 떼고 숫자를 한글 읽기로 바꾼다.
+  function buildTokens(verses){
+    const tokens = [];
+    verses.forEach((v, vi) => {
+      v.text.split(/\s+/).filter(Boolean).forEach(w => {
+        tokens.push({ word: w, chars: toCharStream(w), verseIdx: vi });
+      });
     });
-  });
+    return tokens;
+  }
 
   function escapeHtml(str){
     const div = document.createElement("div");
@@ -715,13 +762,17 @@
       .split(/\s+/)
       .filter(Boolean);
   }
+  const DIGIT_KO = { "0":"영", "1":"일", "2":"이", "3":"삼", "4":"사", "5":"오", "6":"육", "7":"칠", "8":"팔", "9":"구" };
   function toCharStream(str){
-    return str.replace(/[.,!?~"'“”‘’()·…\s]/g, "").split("");
+    return str
+      .replace(/[0-9]/g, d => DIGIT_KO[d])
+      .replace(/[.,!?~"'“”‘’()·…\s]/g, "")
+      .split("");
   }
-  function renderVerses(verseTextEl, wordStatuses){
+  function renderVerses(verseTextEl, verses, wordStatuses){
     let html = "";
     let flatIdx = 0;
-    VERSES.forEach((v, vi) => {
+    verses.forEach((v, vi) => {
       html += `<span class="verse-ref-inline"><span class="verse-num">${v.num}</span></span>`;
       v.text.split(/\s+/).filter(Boolean).forEach(w => {
         const st = wordStatuses ? wordStatuses[flatIdx] : { status: "pending", cursor:false, displayWord: w };
@@ -754,8 +805,10 @@
     const wordLiveText = $(ids.wordLiveText);
     const finalScoreEl = $(ids.finalScore);
     const playerNameEl = ids.playerName ? $(ids.playerName) : null;
+    const verses = opts.verses || VERSES;
+    const refTokens = buildTokens(verses);
 
-    renderVerses(verseTextEl, null);
+    renderVerses(verseTextEl, verses, null);
 
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
@@ -786,7 +839,8 @@
 
     function tryAdvance(hypChars){
       while (refCursor < refTokens.length) {
-        const word = refTokens[refCursor].word;
+        const word = refTokens[refCursor].chars;
+        if (word.length === 0) { refCursor++; continue; }
         const attemptLen = hypChars.length - consumedHypLen;
         if (attemptLen < word.length) break;
         const tail = hypChars.slice(hypChars.length - word.length);
@@ -808,9 +862,9 @@
 
       let attemptFailed = false;
       if (!isFinal && refCursor < refTokens.length) {
-        const word = refTokens[refCursor].word;
+        const word = refTokens[refCursor].chars;
         const attemptLen = hypChars.length - consumedHypLen;
-        if (attemptLen >= word.length) {
+        if (word.length > 0 && attemptLen >= word.length) {
           const tail = hypChars.slice(hypChars.length - word.length).join("");
           let okCount = 0;
           for (let i = 0; i < word.length; i++) {
@@ -843,7 +897,7 @@
       const hyp = currentHypTokens();
       wordLiveText.textContent = hyp.length ? hyp[hyp.length - 1] : " ";
       const { wordStatuses } = scoreAgainst(currentHypChars(), false);
-      renderVerses(verseTextEl, wordStatuses);
+      renderVerses(verseTextEl, verses, wordStatuses);
     }
 
     if (recognitionSupported) {
@@ -879,7 +933,7 @@
       manualStop = false;
       isRecording = true;
 
-      renderVerses(verseTextEl, null);
+      renderVerses(verseTextEl, verses, null);
       finalScoreEl.textContent = "00:00.0";
       wordLiveText.textContent = " ";
 
@@ -909,7 +963,7 @@
       if (playerNameEl) playerNameEl.disabled = false;
 
       const { wordStatuses } = scoreAgainst(currentHypChars(), true);
-      renderVerses(verseTextEl, wordStatuses);
+      renderVerses(verseTextEl, verses, wordStatuses);
 
       const finalTime = (performance.now() - startTime) / 1000;
       finalScoreEl.textContent = formatTime(finalTime);
@@ -930,7 +984,7 @@
       interimTranscript = "";
       refCursor = 0;
       consumedHypLen = 0;
-      renderVerses(verseTextEl, null);
+      renderVerses(verseTextEl, verses, null);
       finalScoreEl.textContent = "00:00.0";
       wordLiveText.textContent = " ";
       statusDot.classList.remove("live");
@@ -964,7 +1018,19 @@
     finalScore: "relay_finalScore"
   }, { tabName: "relay" });
 
-  // ---------- Instance 2: Ranked (with leaderboard) ----------
+  // ---------- Instance 2: Kids (easy text, verses 45–47) ----------
+  createChallenge({
+    verseText: "kids_verseText",
+    startBtn: "kids_startBtn",
+    stopBtn: "kids_stopBtn",
+    resetBtn: "kids_resetBtn",
+    statusDot: "kids_statusDot",
+    statusText: "kids_statusText",
+    wordLiveText: "kids_wordLiveText",
+    finalScore: "kids_finalScore"
+  }, { tabName: "kids", verses: KIDS_VERSES });
+
+  // ---------- Instance 3: Ranked (with leaderboard) ----------
   const RANKED_LB_KEY = "scriptureChallengeRankedLeaderboard";
   const RANKED_LB_SIZE = 10;
   const rankedLeaderboardEl = document.getElementById("ranked_leaderboard");
@@ -1048,7 +1114,7 @@
     }
   });
 
-  // ---------- Instance 3: Final Ledger (manual entry table, no mic) ----------
+  // ---------- Instance 4: Final Ledger (manual entry table, no mic) ----------
   (function(){
     const $ = (id) => document.getElementById(id);
     const teamInput = $("ledger_teamInput");
